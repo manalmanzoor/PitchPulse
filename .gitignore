@@ -5,3 +5,6 @@ __pycache__/
 .pytest_cache/
 .streamlit/secrets.toml
 *.zip
+
+# Mockup only: it shows photos we may not publish
+docs/design_reference.png

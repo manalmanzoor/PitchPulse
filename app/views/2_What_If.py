@@ -1,18 +1,13 @@
 # Type or enter any chase situation and see who is ahead.
-import sys
-from pathlib import Path
-
-ROOT = str(Path(__file__).resolve().parents[2])
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
-
 import streamlit as st
 
-from app.common import GREY, HELPS, HURTS, bar_chart, footer, percent, setup_page, show, win_bar
+from app.ui.charts import HELPS, HURTS, bar_chart, percent, show, win_bar
+from app.ui.components import footer, page_header
+from app.ui.teams import GREY
 from src.last_over import LAST_OVER
 from src.what_if import explain_in_groups, next_events, parse_situation
 
-setup_page("What-If")
+page_header("What-If")
 st.write("Describe a chase in your own words, or set the numbers yourself.")
 
 LIMITS = {"runs_needed": (1, 400), "balls_left": (1, 120), "wickets_left": (1, 10), "target": (1, 400)}

@@ -1,17 +1,11 @@
 # Which grounds favour chasing, and which players win chases.
-import sys
-from pathlib import Path
-
-ROOT = str(Path(__file__).resolve().parents[2])
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
-
 import streamlit as st
 
-from app.common import HELPS, bar_chart, footer, setup_page, show
+from app.ui.charts import HELPS, bar_chart, show
+from app.ui.components import footer, page_header
 from src import predict
 
-setup_page("Grounds and Players")
+page_header("Grounds and Players")
 
 st.subheader("Where is chasing easiest?")
 venues = predict.venue_stats(min_matches=8)

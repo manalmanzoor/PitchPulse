@@ -1,0 +1,95 @@
+# app/ui/components.py
+# Small building blocks the pages share: the stylesheet, sidebar, hero and cards.
+# Each one fills in a bit of HTML; how it looks is decided in theme.css.
+from html import escape
+from pathlib import Path
+
+import streamlit as st
+
+from app.ui import art
+
+# (file, name in the menu, icon). The order here is the order in the sidebar.
+PAGES = [
+    ("views/0_Home.py", "Home", ":material/home:"),
+    ("views/1_Match_Replay.py", "Match Replay", ":material/play_arrow:"),
+    ("views/2_What_If.py", "What-If", ":material/tune:"),
+    ("views/3_Turning_Points.py", "Turning Points", ":material/bolt:"),
+    ("views/4_Grounds_and_Players.py", "Grounds & Players", ":material/stadium:"),
+]
+
+
+@st.cache_data
+def _stylesheet(modified):
+    """`modified` is only here so an edited file is read again."""
+    return (Path(__file__).parent / "theme.css").read_text(encoding="utf-8")
+
+
+def load_styles():
+    css_file = Path(__file__).parent / "theme.css"
+    minar = f'[data-testid="stSidebar"] {{ background: url("{art.as_url(art.minar())}") bottom center / auto 270px no-repeat, #0A1610; }}'
+    st.html(f"<style>{_stylesheet(css_file.stat().st_mtime)}\n{minar}</style>")
+
+
+def sidebar(current_title):
+    with st.sidebar:
+        st.html(f"""<div class="pp-brand"><img src="{art.as_url(art.logo())}" alt="">
+            <div><b>Pitch<span>Pulse</span></b><small>PSL Analytics</small></div></div>""")
+        for file, title, icon in PAGES:
+            # The key becomes a CSS class, which is how the current page gets its green box.
+            key = "nav_active" if title == current_title else f"nav_{title}"
+            with st.container(key=key):
+                st.page_link(file, label=title, icon=icon)
+        st.html('<div class="pp-soon">Chat Assistant <span>Coming soon</span></div>')
+        st.divider()
+        if st.button("Take the tour", icon=":material/help:", type="tertiary"):
+            st.session_state["tour_step"] = 0
+            st.rerun()
+        if st.button("Show intro again", icon=":material/replay:", type="tertiary"):
+            st.session_state["intro_seen"] = False
+            st.rerun()
+
+
+def page_header(title, subtitle=None):
+    st.title(title)
+    if subtitle:
+        st.write(subtitle)
+
+
+def footer():
+    st.divider()
+    st.caption("Data: Cricsheet.org")
+
+
+def section_title(text):
+    st.html(f'<div class="pp-section" role="heading" aria-level="2">{escape(text)}</div>')
+
+
+def info_tip(text) -> str:
+    """HTML for a small "i" that shows an explanation. Use it inside other HTML."""
+    return f'<span class="pp-tip" tabindex="0" role="note" aria-label="{escape(text)}" data-tip="{escape(text)}">ⓘ</span>'
+
+
+def hero(tagline, text):
+    st.html(f"""<div class="pp-hero" style="background-image:url('{art.as_url(art.stadium())}')">
+        <div><h1>Pitch<span>Pulse</span></h1><h2>{escape(tagline)}</h2><p>{escape(text)}</p></div>
+        <img src="{art.as_url(art.logo())}" alt=""></div>""")
+
+
+def metric_card(icon, label, value, tip=None):
+    st.html(f"""<div class="pp-card pp-metric"><div class="icon">{icon}</div><div>
+        <div class="label">{escape(label)}{info_tip(tip) if tip else ''}</div>
+        <div class="value">{escape(str(value))}</div></div></div>""")
+
+
+def explore_card(key, picture, text, page, title):
+    """A picture card that opens a page when clicked anywhere."""
+    with st.container(key=f"explore_{key}"):
+        st.html(f'<div class="pp-explore"><img src="{art.as_url(picture)}" alt=""><p>{escape(text)}</p></div>')
+        st.page_link(page, label=title, icon=":material/arrow_forward:")
+
+
+def numbered_steps(steps):
+    """steps = list of (bold title, text)."""
+    items = "".join(f"<li><i>{n}</i><div><b>{escape(title)}</b> {escape(text)}</div></li>"
+                    for n, (title, text) in enumerate(steps, start=1))
+    st.html(f'<ol class="pp-card pp-steps">{items}</ol>')

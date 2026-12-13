@@ -1,99 +1,17 @@
-# app/common.py
-# Everything the pages share: page setup, cached data, team colours and charts.
-import json
+# app/ui/charts.py
+# The Plotly charts and the win bar, all in the same style.
 from html import escape
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from src import predict
-from src.paths import PROCESSED_DIR, REPORTS_DIR
+from app.ui.teams import GREY, team_colour
 
-TEAM_COLOURS = {
-    "Islamabad United": "#eb6263",
-    "Karachi Kings": "#338ced",
-    "Lahore Qalandars": "#0aac23",
-    "Multan Sultans": "#00a888",
-    "Peshawar Zalmi": "#d28e05",
-    "Quetta Gladiators": "#9887ef",
-    "Hyderabad Kingsmen": "#e24d8b",
-    "Rawalpindiz": "#e76624",
-}
-GREY, GRID, MUTED, TEXT = "#7a827d", "#2c3530", "#a3aaa6", "#efefef"
-HELPS, HURTS = "#338ced", "#eb6263"   # blue = good for the chase, red = bad
+GRID, MUTED, TEXT = "#1F3A2B", "#9DB0A3", "#E8F0EA"
+PRIMARY, ACCENT, DANGER = "#22C55E", "#FACC15", "#EF4444"
+HELPS, HURTS = PRIMARY, DANGER     # good or bad for the chase; always shown with + or - too
 
-
-def team_colour(team):
-    return TEAM_COLOURS.get(team, GREY)
-
-
-def setup_page(title):
-    st.set_page_config(page_title="PitchPulse", page_icon="🏏", layout="wide")
-    load_model()
-    st.title(title)
-
-
-def footer():
-    st.divider()
-    st.caption("Data: Cricsheet.org")
-
-
-# --- Cached data: Streamlit reruns the whole page on every click, so load things once. ---
-
-@st.cache_resource
-def load_model():
-    return predict.load_bundle()
-
-
-@st.cache_data
-def load_metrics():
-    return json.loads((REPORTS_DIR / "metrics.json").read_text(encoding="utf-8"))
-
-
-@st.cache_data
-def load_matches():
-    return predict.list_matches()
-
-
-@st.cache_data
-def load_curve(match_id):
-    return predict.match_curve(match_id)
-
-
-@st.cache_data
-def load_turning_points(match_id, n):
-    return predict.turning_points(match_id, n)
-
-
-@st.cache_data
-def load_test_predictions():
-    return pd.read_parquet(PROCESSED_DIR / "test_predictions.parquet", columns=["p_chase", "chase_won"])
-
-
-@st.cache_data
-def load_worm(match_id):
-    """Cumulative runs at the end of each over, for both innings."""
-    balls = pd.read_parquet(PROCESSED_DIR / "balls.parquet", filters=[("match_id", "==", match_id)],
-                            columns=["innings", "batting_team", "over", "runs_total"])
-    worm = balls.groupby(["innings", "batting_team", "over"], as_index=False)["runs_total"].sum()
-    worm["runs"] = worm.groupby("innings")["runs_total"].cumsum()
-    worm["overs_bowled"] = worm["over"] + 1
-    return worm
-
-
-def season_team_filters():
-    """Two dropdowns side by side. Returns None for "all", which predict.py understands."""
-    matches = load_matches()
-    seasons = matches["season"].drop_duplicates().tolist()      # already newest first
-    teams = sorted(set(matches["team1"]) | set(matches["team2"]))
-    left, right = st.columns(2)
-    season = left.selectbox("Season", ["All seasons"] + seasons)
-    team = right.selectbox("Team", ["All teams"] + teams)
-    return (None if season == "All seasons" else season), (None if team == "All teams" else team)
-
-
-# --- Charts ---------------------------------------------------------------------------
 
 def percent(p):
     """Whole percentages, but never "100%" or "0%" while the match is still open."""
@@ -182,3 +100,20 @@ def bar_chart(names, values, labels, colours, x_title, height=None, x_range=None
     fig.update_yaxes(autorange="reversed", showgrid=False)
     fig.update_xaxes(title=x_title, range=x_range)
     return style(fig, height or 70 + 38 * len(names))
+
+
+def calibration_chart(test):
+    """Predicted chance against how often chases were really won, in ten groups."""
+    # Group the balls by predicted chance (0-10%, 10-20%, ...) and average each group.
+    tenth = (test["p_chase"] * 10).astype(int).clip(upper=9)
+    groups = test.groupby(tenth)[["p_chase", "chase_won"]].mean()
+    predicted, actual = groups["p_chase"], groups["chase_won"]
+    fig = go.Figure()
+    fig.add_scatter(x=[0, 100], y=[0, 100], mode="lines", name="Perfect",
+                    line=dict(color=MUTED, dash="dash", width=1), hoverinfo="skip")
+    fig.add_scatter(x=predicted * 100, y=actual * 100, mode="lines+markers", name="PitchPulse",
+                    line=dict(color=PRIMARY, width=3), marker_size=9,
+                    hovertemplate="Predicted: %{x:.0f}%<br>Really won: %{y:.0f}%<extra></extra>")
+    fig.update_xaxes(title="Predicted chance of winning (%)", range=[0, 102])
+    fig.update_yaxes(title="Chases really won (%)", range=[0, 102])
+    return style(fig, 300)

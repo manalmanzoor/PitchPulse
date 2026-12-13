@@ -1,22 +1,16 @@
 # Replay a chase ball by ball.
-import sys
 import time
-from pathlib import Path
-
-ROOT = str(Path(__file__).resolve().parents[2])
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
 
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.common import (
-    curve_chart, footer, load_curve, load_turning_points, load_worm, season_team_filters, setup_page,
-    show, style, team_colour, win_bar,
-)
+from app.ui.charts import curve_chart, show, style, win_bar
+from app.ui.components import footer, page_header
+from app.ui.data import load_curve, load_turning_points, load_worm, season_team_filters
+from app.ui.teams import team_colour
 from src import predict
 
-setup_page("Match Replay")
+page_header("Match Replay")
 
 
 def count(number, word):

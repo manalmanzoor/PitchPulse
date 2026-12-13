@@ -1,19 +1,14 @@
 # The single balls that swung PSL chases the most.
-import sys
-from pathlib import Path
-
-ROOT = str(Path(__file__).resolve().parents[2])
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
-
 import streamlit as st
 
-from app.common import curve_chart, footer, load_curve, season_team_filters, setup_page, show
+from app.ui.charts import curve_chart, show
+from app.ui.components import footer, page_header
+from app.ui.data import load_curve, season_team_filters
 from src import predict
 
 ROWS_SHOWN = 100
 
-setup_page("Turning Points")
+page_header("Turning Points")
 st.write("The balls that moved the chasing team's win chance the most. Select a row to see its match.")
 
 season, team = season_team_filters()

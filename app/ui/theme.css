@@ -1,0 +1,147 @@
+/* app/ui/theme.css
+   The look of the whole app. Fonts and base colours are set in .streamlit/config.toml;
+   this file adds cards, the sidebar, the hero and the welcome screen.
+   Streamlit gives every st.container(key="x") the class "st-key-x", which is how the
+   rules below find the right parts of the page. */
+
+:root {
+  --bg: #08110C; --surface: #0F1C15; --surface-2: #13261C; --border: #1F3A2B;
+  --primary: #22C55E; --primary-dark: #15803D; --accent: #FACC15; --danger: #EF4444;
+  --text: #E8F0EA; --muted: #9DB0A3;
+  --heading: Poppins, "Segoe UI", system-ui, sans-serif;
+}
+
+/* --- Streamlit's own furniture --- */
+#MainMenu, [data-testid="stMainMenu"], [data-testid="stAppDeployButton"], footer { display: none; }
+/* The header stays (it holds the button that opens the sidebar on phones) but is see-through. */
+[data-testid="stHeader"] { background: transparent; }
+.stApp { background: radial-gradient(1100px 500px at 75% -10%, #12301F 0%, transparent 65%), var(--bg); }
+[data-testid="stMainBlockContainer"] { max-width: 1180px; padding-top: 2.5rem; padding-bottom: 2rem; }
+
+/* --- Buttons --- */
+[data-testid="stBaseButton-primary"] {
+  background: linear-gradient(180deg, var(--primary), var(--primary-dark));
+  border: 0; color: #04140A; font-weight: 600;
+}
+[data-testid="stBaseButton-primary"]:hover { filter: brightness(1.1); color: #04140A; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+
+/* --- Sidebar --- */
+[data-testid="stSidebar"] { border-right: 1px solid var(--border); }
+.pp-brand { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; }
+.pp-brand img { width: 52px; height: 52px; }
+.pp-brand b { font: 700 1.35rem/1.1 var(--heading); color: var(--text); display: block; }
+.pp-brand b span { color: var(--primary); }
+.pp-brand small { color: var(--muted); }
+
+[data-testid="stSidebar"] [data-testid="stPageLink"] a {
+  padding: 10px 14px; border-radius: 10px; transition: background 150ms;
+}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover { background: var(--surface-2); }
+[data-testid="stSidebar"] .st-key-nav_active [data-testid="stPageLink"] a {
+  background: linear-gradient(90deg, var(--primary-dark), #14532D);
+  box-shadow: 0 0 18px rgba(34, 197, 94, .25);
+}
+.pp-soon { display: flex; align-items: center; gap: 8px; padding: 8px 14px; color: #6F8277; }
+.pp-soon span { font-size: .7rem; border: 1px solid var(--border); border-radius: 99px; padding: 2px 8px; }
+
+/* On short screens the drawing would run into the menu, so only the hills stay. */
+@media (max-height: 820px) { [data-testid="stSidebar"] { background-position: bottom -60px center !important; background-size: auto 190px !important; } }
+
+/* --- Cards and text blocks --- */
+.pp-section {
+  font: 600 1.3rem/1.3 var(--heading); color: var(--text);
+  border-left: 5px solid var(--primary); padding-left: 12px; margin: 18px 0 4px;
+}
+.pp-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35); transition: 150ms;
+}
+.pp-card:hover { border-color: var(--primary-dark); box-shadow: 0 0 22px rgba(34, 197, 94, .18); }
+
+.pp-metric { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+.pp-metric .icon {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-2); border: 1px solid var(--border); font-size: 1.35rem;
+}
+.pp-metric .label { color: var(--muted); font-size: .9rem; }
+.pp-metric .value { font: 700 1.6rem/1.2 var(--heading); color: var(--text); }
+
+/* Small "i" that explains a word. Works with the mouse, the keyboard and a tap. */
+.pp-tip { position: relative; cursor: help; color: var(--primary); margin-left: 4px; }
+.pp-tip::after {
+  content: attr(data-tip); position: absolute; z-index: 50; bottom: 130%; left: 50%;
+  transform: translateX(-50%); width: 210px; padding: 8px 10px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+  font: 400 .8rem/1.4 Inter, sans-serif; visibility: hidden; opacity: 0; transition: opacity 150ms;
+}
+.pp-tip:hover::after, .pp-tip:focus::after { visibility: visible; opacity: 1; }
+
+/* --- Hero at the top of Home --- */
+.pp-hero {
+  position: relative; border-radius: 20px; border: 1px solid var(--border); overflow: hidden;
+  padding: 56px 40px; background-size: cover; background-position: center;
+}
+/* Darkens the left side so the words stay readable on top of the picture. */
+.pp-hero::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(8, 17, 12, .94) 0%, rgba(8, 17, 12, .7) 50%, transparent 100%);
+}
+.pp-hero > div { position: relative; max-width: 560px; }
+.pp-hero > img { position: absolute; right: 7%; top: 50%; width: 190px; transform: translateY(-50%);
+  filter: drop-shadow(0 0 40px rgba(34, 197, 94, .55)); }
+.pp-hero h1 { font: 700 3.1rem/1.1 var(--heading); color: var(--text); padding: 0; margin: 0; }
+.pp-hero h1 span, .pp-splash h1 span { color: var(--primary); }
+.pp-hero h2 { font: 600 1.2rem/1.4 var(--heading); color: var(--text); padding: 6px 0 12px; margin: 0; }
+.pp-hero p { color: #CFDDD3; font-size: 1.02rem; margin: 0; }
+
+/* --- Explore cards: the picture and text are ours, the link is a real Streamlit link
+       stretched over the whole card, so a click anywhere changes page without a reload. --- */
+[class*="st-key-explore_"] {
+  position: relative; gap: 0 !important; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden; transition: 150ms; height: 100%;
+}
+[class*="st-key-explore_"]:hover {
+  border-color: var(--primary); box-shadow: 0 0 24px rgba(34, 197, 94, .25); transform: translateY(-3px);
+}
+.pp-explore img { width: 100%; height: 130px; object-fit: cover; display: block; }
+.pp-explore p { color: var(--muted); font-size: .9rem; margin: 0; padding: 12px 16px 0; min-height: 66px; }
+[class*="st-key-explore_"] [data-testid="stPageLink"] a { padding: 8px 16px 14px; background: none; }
+[class*="st-key-explore_"] [data-testid="stPageLink"] a::after { content: ""; position: absolute; inset: 0; }
+[class*="st-key-explore_"] [data-testid="stElementContainer"],
+[class*="st-key-explore_"] [data-testid="stPageLink"],
+[class*="st-key-explore_"] [data-testid="stPageLink"] * { position: static; }
+[class*="st-key-explore_"] [data-testid="stPageLink"] p { font-weight: 600; color: var(--text); }
+
+/* --- "How it works" steps --- */
+.pp-steps { list-style: none; margin: 0; padding: 18px 20px; }
+.pp-steps li { display: flex; gap: 14px; padding: 8px 0; color: #CFDDD3; margin: 0; }
+.pp-steps i {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--primary-dark); color: #fff; font: 600 .85rem var(--heading);
+}
+.st-key-trust { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+
+/* --- Welcome screen --- */
+.pp-splash { text-align: center; padding-top: 5vh; animation: pp-rise .6s ease-out; }
+.pp-splash img { width: 150px; filter: drop-shadow(0 0 36px rgba(34, 197, 94, .6)); }
+.pp-splash h1 { font: 700 3.4rem/1.1 var(--heading); color: var(--text); padding: 10px 0 0; margin: 0; }
+.pp-splash h2 { font: 600 1.25rem/1.4 var(--heading); color: var(--accent); padding: 6px 0; margin: 0; }
+.pp-splash > p { color: #CFDDD3; max-width: 600px; margin: 6px auto 22px; font-size: 1.05rem; }
+.pp-points { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 14px; }
+.pp-points div { flex: 1 1 200px; max-width: 250px; padding: 16px; background: rgba(15, 28, 21, .88);
+  border: 1px solid var(--border); border-radius: 16px; color: var(--muted); font-size: .9rem; }
+.pp-points b { display: block; color: var(--text); font: 600 1rem/1.5 var(--heading); }
+@keyframes pp-rise { from { opacity: 0; transform: translateY(14px); } }
+
+/* --- Phones --- */
+@media (max-width: 700px) {
+  .pp-hero { padding: 32px 22px; }
+  .pp-hero > img { display: none; }
+  .pp-hero h1, .pp-splash h1 { font-size: 2.3rem; }
+  .pp-explore p { min-height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
