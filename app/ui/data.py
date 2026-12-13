@@ -51,12 +51,23 @@ def load_worm(match_id):
     return worm
 
 
-def season_team_filters():
+def season_team_filters(columns=None):
     """Two dropdowns side by side. Returns None for "all", which predict.py understands."""
     matches = load_matches()
     seasons = matches["season"].drop_duplicates().tolist()      # already newest first
     teams = sorted(set(matches["team1"]) | set(matches["team2"]))
-    left, right = st.columns(2)
-    season = left.selectbox("Season", ["All seasons"] + seasons)
-    team = right.selectbox("Team", ["All teams"] + teams)
+    left, right = columns or st.columns(2)
+    season = left.selectbox("Season", ["All seasons"] + seasons, key="filter_season")
+    team = right.selectbox("Team", ["All teams"] + teams, key="filter_team")
     return (None if season == "All seasons" else season), (None if team == "All teams" else team)
+
+
+def _reset_filters():
+    st.session_state["filter_season"] = "All seasons"
+    st.session_state["filter_team"] = "All teams"
+
+
+def nothing_found(message):
+    """A friendly message for when the filters leave nothing to show, with a way out."""
+    st.info(message)
+    st.button("Reset filters", icon=":material/restart_alt:", on_click=_reset_filters)

@@ -11,6 +11,9 @@ page_header("What-If")
 st.write("Describe a chase in your own words, or set the numbers yourself.")
 
 LIMITS = {"runs_needed": (1, 400), "balls_left": (1, 120), "wickets_left": (1, 10), "target": (1, 400)}
+# "What if from here?" on the Match Replay page leaves its situation here.
+if "what_if_from" in st.session_state:
+    st.session_state.update(st.session_state.pop("what_if_from"))
 for name, value in {"runs_needed": 35, "balls_left": 18, "wickets_left": 4, "target": 170}.items():
     st.session_state.setdefault(name, value)
 

@@ -11,7 +11,7 @@ def should_show() -> bool:
     seen = st.session_state.get("intro_seen")
     if seen is None:
         # First visit. A shared link (?match=...) should open the shared moment straight away.
-        return "match" not in st.query_params
+        seen = st.session_state["intro_seen"] = "match" in st.query_params
     return not seen
 
 

@@ -115,6 +115,18 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent) !import
 [class*="st-key-explore_"] [data-testid="stPageLink"] * { position: static; }
 [class*="st-key-explore_"] [data-testid="stPageLink"] p { font-weight: 600; color: var(--text); }
 
+/* --- Match Replay --- */
+.pp-title { border-left: 5px solid var(--primary); padding: 4px 0 4px 14px; margin-top: 6px; }
+.pp-title b { display: block; font: 600 1.35rem/1.4 var(--heading); color: var(--text); }
+.pp-title span { color: #CFDDD3; }
+.pp-moments { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.pp-moment { padding: 14px 16px; border-top: 3px solid var(--primary); }
+.pp-moment.bad { border-top-color: var(--danger); }
+.pp-moment small { color: var(--muted); }
+.pp-moment b { display: block; font: 600 1.05rem/1.5 var(--heading); color: var(--text); }
+.pp-moment p { color: var(--muted); font-size: .9rem; margin: 2px 0 8px; }
+.pp-moment strong { color: var(--accent); font-size: 1.1rem; }
+
 /* --- "How it works" steps --- */
 .pp-steps { list-style: none; margin: 0; padding: 18px 20px; }
 .pp-steps li { display: flex; gap: 14px; padding: 8px 0; color: #CFDDD3; margin: 0; }

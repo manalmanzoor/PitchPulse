@@ -100,7 +100,7 @@ Cricsheet adds new matches over time, so your numbers may differ from the ones a
 ## Project structure
 
 ```
-app/         Streamlit app: Home.py, common.py and one file per page
+app/         Streamlit app: Home.py, views/ (one file per page) and ui/ (shared look and player)
 src/         parse -> features -> train -> evaluate, plus predict.py, which the app uses
 notebooks/   data exploration, features, and model evaluation, with explanations
 tests/       checks for the features, the model, the prediction functions and every page

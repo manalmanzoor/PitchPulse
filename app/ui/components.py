@@ -50,10 +50,45 @@ def sidebar(current_title):
             st.rerun()
 
 
-def page_header(title, subtitle=None):
+def page_header(title, subtitle=None, how_to=None):
+    """Title, one line about the page, and an optional "how to use" list that folds away."""
     st.title(title)
     if subtitle:
         st.write(subtitle)
+    if how_to:
+        with st.expander("How to use this page", icon=":material/help:"):
+            st.markdown("\n".join(f"{n}. {step}" for n, step in enumerate(how_to, start=1)))
+
+
+def _count(number, word):
+    return f"{number} {word}{'' if number == 1 else 's'}"
+
+
+def match_title(match, curve):
+    """Show "A chasing 180 against B" with the result. Returns both lines as text."""
+    chasing, end = match["chasing_team"], curve.iloc[-1]
+    defending = match["team2"] if chasing == match["team1"] else match["team1"]
+    if match["chase_won"]:
+        margin = f"{_count(10 - end['wkts_so_far'], 'wicket')} with {_count(end['balls_left'], 'ball')} left"
+    else:
+        margin = _count(match["target"] - 1 - end["runs_so_far"], "run")
+    title = f"{chasing} chasing {match['target']} against {defending}"
+    result = f"{match['winner']} won by {margin}"
+    st.html(f'''<div class="pp-title"><b role="heading" aria-level="2">{escape(title)}</b>
+        <span>Result: {escape(result)}</span></div>''')
+    return title, result
+
+
+def key_moment_cards(points):
+    """One card per turning point, in the order they happened."""
+    cards = ""
+    for p in points.sort_values("delivery_idx").itertuples():
+        tone = "good" if p.wpa > 0 else "bad"
+        cards += f'''<div class="pp-card pp-moment {tone}"><small>Over {escape(p.ball)}</small>
+            <b>{escape(p.event)}</b><p>{escape(p.bowler)} to {escape(p.batter)}</p>
+            <strong>{p.p_before:.0%} → {p.p_chase:.0%}</strong></div>'''
+    st.html(f'<div class="pp-moments">{cards}</div>')
+    st.caption("Percentages are the chasing team's chance of winning before and after the ball.")
 
 
 def footer():

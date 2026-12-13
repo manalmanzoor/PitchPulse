@@ -50,24 +50,37 @@ def test_tour_opens_from_the_welcome_screen():
     assert app.session_state["tour_step"] == 1
 
 
-def test_replay_jump_and_filters():
+def test_replay_opens_on_a_close_match_and_handles_empty_filters():
     page = open_page("views/1_Match_Replay.py")
-    page.slider[1].set_value(0).run()
-    assert not page.exception
-    metrics = {m.label: m.value for m in page.metric}
-    assert metrics["Balls left"] == "120" and metrics["Wickets left"] == "10"
+    assert "Lahore Qalandars" in page.selectbox[2].format_func(page.selectbox[2].value)
     page.selectbox[0].set_value("2015/16").run()
     page.selectbox[1].set_value("Rawalpindiz").run()    # joined in 2026, so nothing to show
     assert not page.exception and "No full 20-over chases" in page.info[0].value
+    button(page, "Reset filters").click().run()
+    assert not page.exception and not page.info and page.selectbox[0].value == "All seasons"
 
 
-def test_replay_play_runs_to_the_end():
-    page = open_page("views/1_Match_Replay.py")
-    last = page.slider[1].value
-    page.slider[1].set_value(last - 3).run()
-    page.slider[0].set_value(4).run()
-    button(page, "▶ Play").click().run()
-    assert not page.exception and page.slider[1].value == last
+@pytest.mark.parametrize("params, found", [
+    ({"match": "1475265", "ball": "100"}, True),
+    ({"match": "1475265", "ball": "99999"}, True),       # past the end: opens at the last ball
+    ({"match": "1475265", "ball": "-3x"}, True),
+    ({"match": "<b>nonsense"}, False),
+])
+def test_shared_links(params, found):
+    app = open_app()
+    for key, value in params.items():
+        app.query_params[key] = value
+    page = app.switch_page("views/1_Match_Replay.py").run()
+    assert not page.exception
+    assert (page.selectbox[2].value == "1475265") == found
+    assert bool(page.warning) != found
+
+
+def test_what_if_receives_the_replay_situation():
+    app = open_app()
+    app.session_state["what_if_from"] = {"runs_needed": 13, "balls_left": 6, "wickets_left": 7, "target": 202}
+    page = app.switch_page("views/2_What_If.py").run()
+    assert [box.value for box in page.number_input] == [13, 6, 7, 202]
 
 
 def test_what_if_text_fills_the_numbers():

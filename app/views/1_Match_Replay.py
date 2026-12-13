@@ -1,89 +1,77 @@
-# Replay a chase ball by ball.
-import time
-
+# Match Replay: pick a match, then watch it in the player.
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.ui.charts import curve_chart, show, style, win_bar
-from app.ui.components import footer, page_header
-from app.ui.data import load_curve, load_turning_points, load_worm, season_team_filters
+from app.ui.charts import show, style
+from app.ui.components import footer, key_moment_cards, match_title, page_header, section_title
+from app.ui.data import (
+    load_curve, load_matches, load_turning_points, load_worm, nothing_found, season_team_filters,
+)
+from app.ui.replay_player import match_payload, replay_player
 from app.ui.teams import team_colour
 from src import predict
 
-page_header("Match Replay")
+# The 2025 chase between Lahore and Quetta: the favourite changed 13 times, the most in the
+# two test seasons, and it was won with one ball left.
+DEFAULT_MATCH = "1475271"
 
+page_header("Match Replay", "Relive a chase and watch each team's chance of winning move with every ball.", [
+    "Choose a match. Season and Team make the list shorter.",
+    "Press **Play**, or drag the slider to any ball. The gold line is the chasing team's chance of winning.",
+    "Turn on **Make your call** to test yourself against the model, or pause and press **What if from here?**",
+])
 
-def count(number, word):
-    return f"{number} {word}{'' if number == 1 else 's'}"
-
+# --- A shared link (?match=...&ball=...) decides where we start ---
+if "match" in st.query_params:
+    wanted, ball = st.query_params["match"], st.query_params.get("ball", "")
+    if wanted in set(load_matches()["match_id"]):
+        st.session_state["replay_match"] = wanted
+        st.session_state["replay_start"] = int(ball) if ball.isdecimal() else 0
+    else:
+        st.warning("Match not found. Here is one of the closest finishes instead.")
+        st.session_state.pop("replay_match", None)
+    st.query_params.clear()      # otherwise the link would keep overriding the dropdown
 
 # --- Pick a match ---
-season, team = season_team_filters()
+left, middle, right = st.columns([1, 1.3, 3])
+season, team = season_team_filters((left, middle))
 matches = predict.list_matches(season, team)
 if matches.empty:
-    st.info("No full 20-over chases match these filters. Try another season or team.")
+    nothing_found("No full 20-over chases match these filters. Try another season or team.")
     footer()
     st.stop()
-labels = matches.set_index("match_id")["label"]
-match_id = st.selectbox("Match", labels.index, format_func=labels.get)
+ids = matches["match_id"].tolist()
+labels = dict(zip(ids, matches["label"]))
+remembered = st.session_state.get("replay_match", DEFAULT_MATCH)
+match_id = right.selectbox("Match", ids, index=ids.index(remembered) if remembered in ids else 0,
+                           format_func=labels.get, key=f"match_{season}_{team}")
+if match_id != remembered:
+    st.session_state["replay_start"] = 0         # a different match starts at the first ball
+st.session_state["replay_match"] = match_id
 
 match = matches.set_index("match_id").loc[match_id]
 curve = load_curve(match_id)
-chasing = match["chasing_team"]
-defending = match["team2"] if chasing == match["team1"] else match["team1"]
-end = curve.iloc[-1]
-if match["chase_won"]:
-    margin = f"{count(10 - end['wkts_so_far'], 'wicket')} with {count(end['balls_left'], 'ball')} left"
-else:
-    margin = count(match["target"] - 1 - end["runs_so_far"], "run")
-st.subheader(f"{chasing} chasing {match['target']} against {defending}")
-st.write(f"**Result:** {match['winner']} won by {margin}")
+start = min(st.session_state.get("replay_start", 0), len(curve) - 1)
+title, result = match_title(match, curve)
 
-# --- Controls ---
-last_row = len(curve) - 1
-position_key = f"position_{match_id}"     # one per match, so a new match starts at its end
-# A widget's value can't be changed after it is drawn, so Play leaves its final position
-# here and it is applied on the next run, before the slider exists.
-if st.session_state.pop("finished", None) == match_id:
-    st.session_state[position_key] = last_row
-st.session_state.setdefault(position_key, last_row)
+# --- The player ---
+asked_at = replay_player(match_payload(curve, result, start, highlight=start or None))
+if asked_at is not None:
+    # Take the numbers from our own table, not from the browser.
+    now = curve.iloc[min(max(int(asked_at), 0), len(curve) - 1)]
+    if now["stage"] == "live" and now["legal_balls"] > 0:
+        st.session_state["replay_start"] = int(asked_at)      # so coming back lands on the same ball
+        st.session_state["what_if_from"] = {
+            "runs_needed": int(now["runs_needed"]), "balls_left": int(now["balls_left"]),
+            "wickets_left": int(now["wickets_left"]), "target": int(now["target"]),
+        }
+        st.switch_page("views/2_What_If.py")
 
-play_col, speed_col, jump_col = st.columns([1, 2, 5], vertical_alignment="bottom")
-play = play_col.button("▶ Play", type="primary", width="stretch")
-speed = speed_col.slider("Speed (balls per second)", 1, 4, 3)
-position = jump_col.slider("Jump to ball (counts wides and no-balls)", 0, last_row, key=position_key)
+# --- Below the player ---
+section_title("Key moments")
+key_moment_cards(load_turning_points(match_id, 4))
 
-# --- The live part, redrawn for every ball while playing ---
-bar_area = st.empty()
-chart_col, side_col = st.columns([3, 1], gap="large")
-chart_area = chart_col.empty()
-with side_col:
-    situation_area = st.empty()
-    st.markdown("**Biggest turning points**")
-    for point in load_turning_points(match_id, 3).itertuples():
-        st.markdown(f"- {point.description}")
-
-
-def draw(row):
-    now = curve.iloc[row]
-    with bar_area.container():
-        win_bar(chasing, defending, now["p_chase"])
-    with chart_area.container():
-        show(curve_chart(curve, upto=row), key=f"curve_{match_id}_{row}")
-    with situation_area.container():
-        st.markdown(f"**Ball {now['ball']}: {now['runs_so_far']}/{now['wkts_so_far']}**")
-        a, b = st.columns(2)
-        a.metric("Runs needed", max(now["runs_needed"], 0))
-        b.metric("Balls left", now["balls_left"])
-        a.metric("Wickets left", now["wickets_left"])
-        b.metric("Required rate", f"{now['rrr']:.1f}" if now["stage"] != "end" else "–")
-
-
-if not play:
-    draw(position)
-
-# --- Worm ---
-st.subheader("Runs by over")
+section_title("Runs by over")
 fig = go.Figure()
 for _, innings in load_worm(match_id).groupby("innings"):
     name = innings["batting_team"].iloc[0]
@@ -97,15 +85,3 @@ fig.update_yaxes(title="Total runs", rangemode="tozero")
 show(style(fig, 340))
 
 footer()
-
-# --- Play ---
-# Last on purpose: everything else is already on the page while this loop runs.
-if play:
-    start = 0 if position == last_row else position    # at the end, Play starts over
-    for row in range(start, last_row + 1):
-        started = time.time()
-        draw(row)
-        # Drawing takes time too, so only wait for whatever is left of this ball's turn.
-        time.sleep(max(0, 1 / speed - (time.time() - started)))
-    st.session_state["finished"] = match_id
-    st.rerun()
