@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.features import (
     BALLS_PER_INNINGS, FEATURES, WICKETS_PER_INNINGS, build_chase_table, build_matches, state_to_features,
 )
+from src.last_over import chase_probability
 from src.paths import MODELS_DIR, PROCESSED_DIR
 
 MIN_PLAYER_BALLS = 120   # below this, one lucky innings could top the player rankings
@@ -66,7 +67,7 @@ def win_prob_state(runs_needed, balls_left, wickets_left, target, runs_last12=No
     """Chance (0 to 1) that the chasing team wins from this situation."""
     _check_state(runs_needed, balls_left, wickets_left, target)
     row = state_to_features(runs_needed, balls_left, wickets_left, target, runs_last12, wkts_last12)
-    return float(load_bundle()["model"].predict_proba(row)[0, 1])
+    return float(chase_probability(load_bundle(), row)[0])
 
 
 def explain_state(runs_needed, balls_left, wickets_left, target, runs_last12=None, wkts_last12=0) -> dict:
@@ -76,6 +77,8 @@ def explain_state(runs_needed, balls_left, wickets_left, target, runs_last12=Non
     and the scaler has already made every average 0. So no SHAP library is needed here,
     which keeps the app light (a test checks this against the real library).
     Values are in log-odds, the scale on which the model adds things up.
+    They explain the main model only: in the last over, win_prob_state also blends in
+    the ball-by-ball estimate from src/last_over.py, which has no features to rank.
     """
     _check_state(runs_needed, balls_left, wickets_left, target)
     row = state_to_features(runs_needed, balls_left, wickets_left, target, runs_last12, wkts_last12)
@@ -97,12 +100,11 @@ def build_curves(balls: pd.DataFrame) -> pd.DataFrame:
     df = build_chase_table(balls, every_delivery=True)
     if df.empty:
         return pd.DataFrame(columns=CURVE_COLUMNS)
-    model = load_bundle()["model"]
 
     finished = (df["runs_needed"] <= 0) | (df["wickets_left"] <= 0) | (df["balls_left"] <= 0)
     df["stage"] = np.where(finished, "end", "live")
     # Once the chase is over the answer is the result itself, not a prediction.
-    df["p_chase"] = np.where(finished, df["chase_won"], model.predict_proba(df[FEATURES])[:, 1])
+    df["p_chase"] = np.where(finished, df["chase_won"], chase_probability(load_bundle(), df))
 
     # Scorecard notation: 18.3 = 3rd ball of the 19th over. A wide gets the number of
     # the ball that has to be bowled again.

@@ -1,7 +1,8 @@
 # src/train.py
 # Trains three models on older seasons, tests them on the two newest seasons,
 # then retrains the winner on every clean match for the app.
-# Run "python src/train.py" from the project root (takes several minutes).
+# Run "python src/train.py" from the project root (takes about 15 minutes).
+# "python src/train.py --blend-only" redoes just the quick last-over step.
 import json
 import sys
 import time
@@ -27,6 +28,7 @@ from xgboost import XGBClassifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.features import FEATURES, LABEL, season_order
+from src.last_over import LAST_OVER, ball_outcomes, chase_probability
 from src.paths import FIGURES_DIR, MODELS_DIR, PROCESSED_DIR, REPORTS_DIR
 
 SEED = 42
@@ -129,6 +131,45 @@ def plot_calibration(y, p, name, path):
     plt.close(fig)
 
 
+def add_last_over_blend():
+    """Add the last-over estimate (src/last_over.py) to the saved models and score it.
+
+    The test version only counts ball outcomes from the training seasons, so the
+    test matches stay unseen.
+    """
+    chase = pd.read_parquet(PROCESSED_DIR / "chase_features.parquet")
+    balls = pd.read_parquet(PROCESSED_DIR / "balls.parquet")
+    train, test, _ = split_by_season(chase)
+
+    bundles = {}
+    for name, seen in [("eval_model", train), ("win_model", chase)]:
+        path = MODELS_DIR / f"{name}.joblib"
+        bundles[name] = joblib.load(path)
+        bundles[name]["ball_outcomes"] = ball_outcomes(balls, seen["match_id"].unique())
+    y = test[LABEL].to_numpy()
+    before = bundles["eval_model"]["model"].predict_proba(test[FEATURES])[:, 1]
+    after = chase_probability(bundles["eval_model"], test)
+    late = (test["balls_left"] <= LAST_OVER).to_numpy()
+
+    metrics_path = REPORTS_DIR / "metrics.json"
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+    metrics["final_model"] = {"name": f"{metrics['best_model']} + last-over blend", **score(y, after, test)}
+    metrics["last_over"] = {
+        label: {"log_loss": round(float(log_loss(y[late], p[late])), 4),
+                "brier": round(float(brier_score_loss(y[late], p[late])), 4),
+                "accuracy": round(float(accuracy_score(y[late], p[late] >= 0.5)), 4)}
+        for label, p in [("without_blend", before), ("with_blend", after)]
+    }
+    metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+
+    bundles["win_model"]["test_metrics"] = metrics["final_model"]
+    for name, bundle in bundles.items():
+        joblib.dump(bundle, MODELS_DIR / f"{name}.joblib", compress=3)
+    test.assign(p_chase=after).to_parquet(PROCESSED_DIR / "test_predictions.parquet", index=False)
+    print("\nFinal model on the test seasons:", metrics["final_model"])
+    print("Last over only:", metrics["last_over"])
+
+
 def main():
     start = time.time()
     chase = pd.read_parquet(PROCESSED_DIR / "chase_features.parquet")
@@ -187,7 +228,6 @@ def main():
     # trained on the training seasons only, separate from the final app model.
     joblib.dump({"model": models[best], "features": FEATURES, "model_name": best},
                 MODELS_DIR / "eval_model.joblib", compress=3)
-    test.assign(p_chase=probabilities[best]).to_parquet(PROCESSED_DIR / "test_predictions.parquet", index=False)
 
     # Final app model: same settings, but learning from every clean match.
     if best == cal_name:
@@ -200,8 +240,12 @@ def main():
         "test_metrics": {k: v for k, v in results[best].items() if k != "params"},
         "sklearn_version": sklearn.__version__, "xgboost_version": xgboost.__version__,
     }, MODELS_DIR / "win_model.joblib", compress=3)
+    add_last_over_blend()
     print(f"Saved models/win_model.joblib ({time.time() - start:.0f}s)")
 
 
 if __name__ == "__main__":
-    main()
+    if "--blend-only" in sys.argv:
+        add_last_over_blend()
+    else:
+        main()

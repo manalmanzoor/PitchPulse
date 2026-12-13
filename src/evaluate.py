@@ -15,6 +15,7 @@ import shap
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.features import FEATURES, LABEL, state_to_features
+from src.last_over import LAST_OVER, chase_probability
 from src.paths import FIGURES_DIR, MODELS_DIR, PROCESSED_DIR
 from src.train import plot_calibration, split_by_season
 
@@ -22,7 +23,8 @@ BLUE, GRID, MUTED = "#2a78d6", "#e4e3df", "#6b6a66"
 
 
 def load_model(name="eval_model"):
-    return joblib.load(MODELS_DIR / f"{name}.joblib")["model"]
+    """The saved bundle: the main model plus the last-over ball outcomes."""
+    return joblib.load(MODELS_DIR / f"{name}.joblib")
 
 
 def load_test():
@@ -32,7 +34,7 @@ def load_test():
 
 def chance(model, *state) -> float:
     """Win probability for (runs_needed, balls_left, wickets_left, target)."""
-    return float(model.predict_proba(state_to_features(*state))[0, 1])
+    return float(chase_probability(model, state_to_features(*state))[0])
 
 
 # --- Accuracy by stage of the innings -------------------------------------------------
@@ -92,7 +94,7 @@ def sanity_table(model):
 def runs_curve(model, balls_left, wickets_left, target=170):
     """Win probability as runs_needed grows (every 3rd value, for speed), all else fixed."""
     states = pd.concat([state_to_features(r, balls_left, wickets_left, target) for r in range(1, target + 1, 3)])
-    return model.predict_proba(states)[:, 1]
+    return chase_probability(model, states)
 
 
 def is_monotonic(model):
@@ -143,11 +145,13 @@ def worst_mistakes(test, n=10):
 
 # --- SHAP: which inputs push the prediction up or down --------------------------------
 
-def shap_values(model, background, rows):
+def shap_values(bundle, background, rows):
     """SHAP values in log-odds: positive pushes towards a chase win, negative towards a loss.
 
-    Works for the scaled logistic regression and for tree models.
+    Works for the scaled logistic regression and for tree models. Explains the main model
+    only, not the last-over blend.
     """
+    model = bundle["model"]
     if hasattr(model, "named_steps"):
         scaler, logreg = model[0], model[-1]
         explainer = shap.LinearExplainer(logreg, scaler.transform(background[FEATURES]))
@@ -181,9 +185,12 @@ def plot_shap(values, path, kind):
 
 
 def biggest_swing(test):
-    """Row number of the test ball that moved the probability most."""
+    """Row number of the test ball that moved the probability most, before the last over.
+
+    The last over is left out because SHAP can't explain the blended part.
+    """
     change = test.groupby("match_id")["p_chase"].diff().abs()
-    return int(change.idxmax())
+    return int(change[test["balls_left"] > LAST_OVER].idxmax())
 
 
 def main():

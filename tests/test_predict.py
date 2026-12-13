@@ -8,6 +8,7 @@ import shap
 from src import predict
 from src.evaluate import SANITY_CASES, chance, load_model, runs_curve
 from src.features import FEATURES, state_to_features
+from src.last_over import chance_by_outcomes
 from src.paths import PROCESSED_DIR
 
 
@@ -30,6 +31,27 @@ def test_needing_more_runs_never_helps(model, balls_left, wickets_left):
 def test_more_wickets_left_never_hurts(model):
     chances = [chance(model, 60, 40, wickets, 170) for wickets in range(1, 11)]
     assert (np.diff(chances) >= -1e-9).all()
+
+
+def test_more_balls_left_never_hurts(model):
+    # Also covers the change-over from the main model to the last-over estimate.
+    for runs, wickets in [(4, 3), (9, 3), (20, 5)]:
+        chances = [chance(model, runs, balls, wickets, 170) for balls in range(1, 20)]
+        assert (np.diff(chances) >= -1e-9).all()
+
+
+def test_last_ball_is_worked_out_from_real_outcomes():
+    # Half the balls are dots, a quarter go for four, a quarter are wickets.
+    outcomes = ((1, 0, 0, 0.5), (1, 0, 4, 0.25), (1, 1, 0, 0.25))
+    assert chance_by_outcomes(4, 1, 5, outcomes) == pytest.approx(0.25)
+    # Two balls: hit now (0.25), or survive a dot and hit next (0.5 x 0.25), or lose a
+    # wicket and hit next (0.25 x 0.25) - which is impossible with only one wicket left.
+    assert chance_by_outcomes(4, 2, 5, outcomes) == pytest.approx(0.4375)
+    assert chance_by_outcomes(4, 2, 1, outcomes) == pytest.approx(0.375)
+
+
+def test_four_off_the_last_ball_is_possible(model):
+    assert 0.1 < chance(model, 4, 1, 4, 170) < 0.4
 
 
 # --- The prediction functions ---------------------------------------------------------
@@ -60,8 +82,9 @@ def test_explain_state_matches_the_shap_library(model):
     state = (35, 18, 4, 170)
     ours = predict.explain_state(*state)
     # By default the library samples the background; use every row to compare exactly.
-    background = shap.maskers.Independent(model[0].transform(chase[FEATURES]), max_samples=len(chase))
-    library = shap.LinearExplainer(model[-1], background)(model[0].transform(state_to_features(*state))).values[0]
+    scaler, logreg = model["model"]
+    background = shap.maskers.Independent(scaler.transform(chase[FEATURES]), max_samples=len(chase))
+    library = shap.LinearExplainer(logreg, background)(scaler.transform(state_to_features(*state))).values[0]
     assert [ours[f] for f in FEATURES] == pytest.approx(library.tolist(), abs=1e-6)
     assert list(ours.values()) == sorted(ours.values(), key=abs, reverse=True)
 

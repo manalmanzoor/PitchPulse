@@ -72,5 +72,28 @@
       "accuracy_last_5_overs": 0.9069,
       "params": {}
     }
+  },
+  "final_model": {
+    "name": "Logistic Regression + last-over blend",
+    "log_loss": 0.361,
+    "brier": 0.1171,
+    "roc_auc": 0.9319,
+    "accuracy": 0.829,
+    "accuracy_powerplay": 0.7622,
+    "accuracy_middle": 0.8538,
+    "accuracy_death": 0.9097,
+    "accuracy_last_5_overs": 0.9084
+  },
+  "last_over": {
+    "without_blend": {
+      "log_loss": 0.3316,
+      "brier": 0.1094,
+      "accuracy": 0.839
+    },
+    "with_blend": {
+      "log_loss": 0.3178,
+      "brier": 0.1106,
+      "accuracy": 0.8305
+    }
   }
 }
