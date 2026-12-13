@@ -112,8 +112,12 @@ def add_state_features(df: pd.DataFrame) -> pd.DataFrame:
     return add_rates_and_phase(df)
 
 
-def build_chase_table(balls: pd.DataFrame) -> pd.DataFrame:
-    """The training table: one row per legal ball of every clean chase."""
+def build_chase_table(balls: pd.DataFrame, every_delivery: bool = False) -> pd.DataFrame:
+    """The training table: one row per legal ball of every clean chase.
+
+    every_delivery=True also keeps wides, no-balls and the finishing ball. The app
+    needs those so each change in win probability goes to the right batter and bowler.
+    """
     matches = build_matches(balls)
     clean = matches[matches["is_clean"]].set_index("match_id")
 
@@ -129,12 +133,15 @@ def build_chase_table(balls: pd.DataFrame) -> pd.DataFrame:
 
     df = add_state_features(df)
 
+    info = [c for c in INFO_COLUMNS if c not in FEATURES]
+    if every_delivery:
+        return df[info + ["is_legal"] + FEATURES + [LABEL]]
+
     # Keep live situations only: once the chase is won or lost there is nothing to predict.
     live = (
         (df["is_legal"] == 1)
         & (df["runs_needed"] > 0) & (df["wickets_left"] > 0) & (df["balls_left"] > 0)
     )
-    info = [c for c in INFO_COLUMNS if c not in FEATURES]
     return df.loc[live, info + FEATURES + [LABEL]].reset_index(drop=True)
 
 
