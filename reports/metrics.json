@@ -1,0 +1,76 @@
+{
+  "best_model": "Logistic Regression",
+  "test_seasons": [
+    "2025",
+    "2026"
+  ],
+  "train_matches": 266,
+  "test_matches": 73,
+  "total_matches": 339,
+  "test_balls": 7697,
+  "always_guess_average": {
+    "log_loss": 0.6863,
+    "brier": 0.2466,
+    "accuracy": 0.5606
+  },
+  "models": {
+    "Logistic Regression": {
+      "cv_log_loss": 0.4255,
+      "log_loss": 0.3612,
+      "brier": 0.1171,
+      "roc_auc": 0.9318,
+      "accuracy": 0.8292,
+      "accuracy_powerplay": 0.7622,
+      "accuracy_middle": 0.8538,
+      "accuracy_death": 0.9108,
+      "accuracy_last_5_overs": 0.9092,
+      "params": {}
+    },
+    "Random Forest": {
+      "cv_log_loss": 0.444,
+      "log_loss": 0.383,
+      "brier": 0.1239,
+      "roc_auc": 0.923,
+      "accuracy": 0.8181,
+      "accuracy_powerplay": 0.7409,
+      "accuracy_middle": 0.8488,
+      "accuracy_death": 0.9019,
+      "accuracy_last_5_overs": 0.9025,
+      "params": {
+        "min_samples_leaf": 200,
+        "max_depth": 8
+      }
+    },
+    "XGBoost": {
+      "cv_log_loss": 0.4582,
+      "log_loss": 0.3846,
+      "brier": 0.1249,
+      "roc_auc": 0.9223,
+      "accuracy": 0.8088,
+      "accuracy_powerplay": 0.7401,
+      "accuracy_middle": 0.8291,
+      "accuracy_death": 0.9153,
+      "accuracy_last_5_overs": 0.9062,
+      "params": {
+        "subsample": 0.9,
+        "n_estimators": 400,
+        "min_child_weight": 10,
+        "max_depth": 4,
+        "learning_rate": 0.01,
+        "colsample_bytree": 0.7
+      }
+    },
+    "Logistic Regression (calibrated)": {
+      "cv_log_loss": null,
+      "log_loss": 0.3623,
+      "brier": 0.1173,
+      "roc_auc": 0.9318,
+      "accuracy": 0.8295,
+      "accuracy_powerplay": 0.7633,
+      "accuracy_middle": 0.8543,
+      "accuracy_death": 0.9086,
+      "accuracy_last_5_overs": 0.9069,
+      "params": {}
+    }
+  }
+}
