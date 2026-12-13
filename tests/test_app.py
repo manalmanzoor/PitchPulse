@@ -24,6 +24,18 @@ def button(app, label):
     return next(b for b in app.button if b.label == label)
 
 
+def html(page):
+    """All our own HTML on the page, without the stylesheet (it mentions every class name)."""
+    return " ".join(b.proto.body for b in page.get("html") if "<style>" not in b.proto.body)
+
+
+@pytest.fixture(autouse=True)
+def no_hidden_crashes(caplog):
+    """The app hides crashes behind a friendly message, so look for them in the log instead."""
+    yield
+    assert "A page crashed" not in caplog.text
+
+
 @pytest.mark.parametrize("name", PAGES)
 def test_page_opens(name):
     page = open_page(name)
@@ -83,15 +95,50 @@ def test_what_if_receives_the_replay_situation():
     assert [box.value for box in page.number_input] == [13, 6, 7, 202]
 
 
+def numbers(page):
+    return [box.value for box in page.number_input]
+
+
 def test_what_if_text_fills_the_numbers():
     page = open_page("views/2_What_If.py")
     page.text_input[0].set_value("need 12 off 2 overs, 6 wickets down").run()
-    assert [box.value for box in page.number_input][:3] == [12, 12, 4]
-    page.text_input[0].set_value("need 12 off 300 balls").run()
-    assert not page.exception and page.warning
-    assert page.number_input[1].value == 12      # impossible numbers are not copied
-    page.number_input[3].set_value(5).run()      # target smaller than the runs needed
-    assert not page.exception and page.error
+    assert numbers(page)[:3] == [12, 12, 4]
+    for nonsense in ("hello", "need 12 off 300 balls", "-5 off 6", "need 5 off 0", "9" * 100 + " off 5"):
+        page.text_input[0].set_value(nonsense).run()
+        assert "pp-error" in html(page)
+        assert numbers(page)[:3] == [12, 12, 4]      # a bad sentence changes nothing
+
+
+def test_what_if_explains_impossible_numbers():
+    page = open_page("views/2_What_If.py")
+    assert "pp-gauge" in html(page)
+    page.number_input[3].set_value(5).run()          # target smaller than the runs needed
+    assert "more than the target" in html(page) and "pp-gauge" not in html(page)
+    page.number_input[3].set_value(170).run()
+    page.number_input[2].set_value(0).run()
+    assert "All out" in html(page)
+
+
+def test_what_if_presets():
+    page = open_page("views/2_What_If.py")
+    for label, expected in {"Last-over thriller": [12, 6, 3], "Cruising": [40, 48, 8],
+                            "Collapse": [70, 42, 3], "Powerplay start": [180, 120, 10]}.items():
+        next(b for b in page.button if b.label.startswith(label)).click().run()
+        assert numbers(page)[:3] == expected
+        assert "pp-gauge" in html(page) and "pp-note" not in html(page)
+
+
+def test_a_crash_shows_a_friendly_message(monkeypatch, caplog):
+    page = open_page("views/2_What_If.py")
+    with monkeypatch.context() as broken:
+        broken.setattr("src.what_if.win_prob_state", lambda *a, **k: 1 / 0)
+        page.number_input[0].set_value(20).run()
+        assert not page.exception and "Something went wrong" in page.error[0].value
+        assert "ZeroDivisionError" in caplog.text       # details are in the terminal
+    button(page, "Reset").click().run()
+    assert not page.error and "pp-gauge" in html(page)
+    assert numbers(page) == [35, 18, 4, 170]
+    caplog.clear()
 
 
 def test_turning_points_filter():

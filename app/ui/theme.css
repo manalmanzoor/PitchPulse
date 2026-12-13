@@ -127,6 +127,24 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent) !import
 .pp-moment p { color: var(--muted); font-size: .9rem; margin: 2px 0 8px; }
 .pp-moment strong { color: var(--accent); font-size: 1.1rem; }
 
+/* --- What-If --- */
+.st-key-what_if_result { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+.pp-gauge { text-align: center; max-width: 320px; margin: 0 auto; }
+.pp-gauge img { width: 100%; display: block; }
+.pp-gauge b { display: block; font: 700 3rem/1 var(--heading); color: var(--text); margin-top: -72px; }
+.pp-gauge small { display: block; color: var(--muted); margin: 16px 0 8px; }
+.pp-gauge strong { font: 600 1.25rem/1.4 var(--heading); color: var(--text); }
+.pp-note { border-left: 4px solid var(--accent); background: rgba(250, 204, 21, .08); color: var(--text);
+  border-radius: 8px; padding: 8px 14px; margin-bottom: 6px; }
+.pp-error { color: #FCA5A5; font-size: .88rem; }
+.pp-rate { text-align: center; color: var(--muted); }
+.pp-rate b { color: var(--text); }
+ul.pp-reasons { list-style: none; margin: 0 !important; padding: 0 !important; }
+.pp-reasons li { margin: 0 !important; padding: 8px 0; border-bottom: 1px solid var(--border); color: #CFDDD3; }
+.pp-reasons b { color: var(--text); }
+.pp-reasons i { font-style: normal; display: inline-block; width: 92px; font-weight: 600; color: #F87171; }
+.pp-reasons i.helps { color: #4ADE80; }
+
 /* --- "How it works" steps --- */
 .pp-steps { list-style: none; margin: 0; padding: 18px 20px; }
 .pp-steps li { display: flex; gap: 14px; padding: 8px 0; color: #CFDDD3; margin: 0; }

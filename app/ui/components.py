@@ -1,6 +1,9 @@
 # app/ui/components.py
 # Small building blocks the pages share: the stylesheet, sidebar, hero and cards.
+# Also the safety net that turns a crash into a friendly message.
 # Each one fills in a bit of HTML; how it looks is decided in theme.css.
+import logging
+from contextlib import contextmanager
 from html import escape
 from pathlib import Path
 
@@ -89,6 +92,24 @@ def key_moment_cards(points):
             <strong>{p.p_before:.0%} → {p.p_chase:.0%}</strong></div>'''
     st.html(f'<div class="pp-moments">{cards}</div>')
     st.caption("Percentages are the chasing team's chance of winning before and after the ball.")
+
+
+def _start_again():
+    """Forget every choice made so far, but don't show the welcome screen again."""
+    st.session_state.clear()
+    st.session_state["intro_seen"] = True
+
+
+@contextmanager
+def friendly_errors():
+    """Anything that crashes inside this block becomes a short message.
+    The technical details go to the terminal, where the developer can read them."""
+    try:
+        yield
+    except Exception:
+        logging.getLogger("pitchpulse").exception("A page crashed")
+        st.error("Something went wrong on our side. Press Reset to start this page again.")
+        st.button("Reset", icon=":material/restart_alt:", on_click=_start_again, key="crash_reset")
 
 
 def footer():

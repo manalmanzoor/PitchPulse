@@ -6,6 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from app.ui.art import as_url
 from app.ui.teams import GREY, team_colour
 
 GRID, MUTED, TEXT = "#1F3A2B", "#9DB0A3", "#E8F0EA"
@@ -50,6 +51,17 @@ def win_bar(chasing, defending, p, colours=None):
         <div style="display:flex;gap:2px">
         <div style="{chasing_style}"></div><div style="{defending_style}"></div></div>"""
     )
+
+
+def gauge(p, verdict):
+    """Half-circle dial with the chance of winning in the middle."""
+    # The arc is 100 units long (pathLength), so the gold part is simply p x 100 units.
+    arc = '<path d="M12 100 A88 88 0 0 1 188 100" pathLength="100" fill="none" stroke-width="18"'
+    dial = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110">{arc} stroke="{GRID}"/>'
+            f'{arc} stroke="{ACCENT}" stroke-dasharray="{p * 100:.1f} 200"/></svg>')
+    st.html(f"""<div class="pp-gauge"><img src="{as_url(dial)}" alt="">
+        <b>{escape(percent(p))}</b><small>chasing team's chance of winning</small>
+        <strong>{escape(verdict)}</strong></div>""")
 
 
 def curve_chart(curve, upto=None, highlight=None, height=380):

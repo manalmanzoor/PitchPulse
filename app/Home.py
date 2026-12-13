@@ -12,7 +12,7 @@ if ROOT not in sys.path:
 import streamlit as st
 
 from app.ui import splash, tour
-from app.ui.components import PAGES, load_styles, sidebar
+from app.ui.components import PAGES, friendly_errors, load_styles, sidebar
 
 st.set_page_config(page_title="PitchPulse", page_icon="🏏", layout="wide")
 load_styles()
@@ -30,4 +30,5 @@ else:
     with st.spinner("Getting the scorebook ready…"):
         splash.warm_up()      # instant after the first visit
     tour.show_if_open()
-    page.run()
+    with friendly_errors():
+        page.run()
