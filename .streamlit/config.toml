@@ -1,0 +1,9 @@
+[theme]
+base = "dark"
+primaryColor = "#17954a"            # cricket green
+backgroundColor = "#101513"
+secondaryBackgroundColor = "#1a211d"
+textColor = "#efefef"
+
+[browser]
+gatherUsageStats = false

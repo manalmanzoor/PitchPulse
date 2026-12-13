@@ -24,7 +24,8 @@ MIN_PLAYER_BALLS = 120   # below this, one lucky innings could top the player ra
 VENUE_ALIASES = {"National Stadium, Karachi": "National Bank Cricket Arena, Karachi"}
 
 CURVE_COLUMNS = [
-    "match_id", "season", "date", "venue", "team1", "team2", "batting_team", "winner", "stage",
+    "match_id", "season", "date", "venue", "team1", "team2", "batting_team", "winner",
+    "delivery_idx", "stage",
     "ball", "over", "over_ball", "legal_balls", "is_legal", "batter", "bowler", "runs_total", "is_wicket",
     "runs_so_far", "wkts_so_far", "runs_needed", "balls_left", "wickets_left", "crr", "rrr", "target",
     "p_chase", "wpa",
