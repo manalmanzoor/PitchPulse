@@ -28,6 +28,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent) !import
 
 /* --- Sidebar --- */
 [data-testid="stSidebar"] { border-right: 1px solid var(--border); }
+[data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"] { gap: .35rem; }
+[data-testid="stSidebar"] hr { margin: .6rem 0; }
 .pp-brand { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; }
 .pp-brand img { width: 52px; height: 52px; }
 .pp-brand b { font: 700 1.35rem/1.1 var(--heading); color: var(--text); display: block; }
@@ -45,8 +47,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent) !import
 .pp-soon { display: flex; align-items: center; gap: 8px; padding: 8px 14px; color: #6F8277; }
 .pp-soon span { font-size: .7rem; border: 1px solid var(--border); border-radius: 99px; padding: 2px 8px; }
 
-/* On short screens the drawing would run into the menu, so only the hills stay. */
-@media (max-height: 820px) { [data-testid="stSidebar"] { background-position: bottom -60px center !important; background-size: auto 190px !important; } }
+/* On short screens the drawing would run into the menu, so it is left out. */
+@media (max-height: 760px) { [data-testid="stSidebar"] { background-image: none !important; } }
 
 /* --- Cards and text blocks --- */
 .pp-section {
@@ -87,7 +89,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent) !import
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(90deg, rgba(8, 17, 12, .94) 0%, rgba(8, 17, 12, .7) 50%, transparent 100%);
 }
-.pp-hero > div { position: relative; max-width: 560px; }
+.pp-hero > div { position: relative; max-width: min(560px, 62%); }
 .pp-hero > img { position: absolute; right: 7%; top: 50%; width: 190px; transform: translateY(-50%);
   filter: drop-shadow(0 0 40px rgba(34, 197, 94, .55)); }
 .pp-hero h1 { font: 700 3.1rem/1.1 var(--heading); color: var(--text); padding: 0; margin: 0; }
@@ -122,7 +124,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent) !import
 }
 .st-key-trust { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
 
-/* --- Welcome screen --- */
+/* --- Welcome screen ---
+   ":has(.pp-splash)" means "only while the welcome screen is on the page". */
+.stApp:has(.pp-splash) {
+  background: linear-gradient(rgba(8, 17, 12, .25), rgba(8, 17, 12, .8)), var(--stadium) center / cover no-repeat fixed;
+}
+.stApp:has(.pp-splash) [data-testid="stSidebar"], .stApp:has(.pp-splash) [data-testid="stHeader"] { display: none; }
 .pp-splash { text-align: center; padding-top: 5vh; animation: pp-rise .6s ease-out; }
 .pp-splash img { width: 150px; filter: drop-shadow(0 0 36px rgba(34, 197, 94, .6)); }
 .pp-splash h1 { font: 700 3.4rem/1.1 var(--heading); color: var(--text); padding: 10px 0 0; margin: 0; }
@@ -138,6 +145,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent) !import
 @media (max-width: 700px) {
   .pp-hero { padding: 32px 22px; }
   .pp-hero > img { display: none; }
+  .pp-hero > div { max-width: none; }
   .pp-hero h1, .pp-splash h1 { font-size: 2.3rem; }
   .pp-explore p { min-height: 0; }
 }

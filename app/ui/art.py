@@ -9,8 +9,8 @@ def as_url(svg: str) -> str:
     return "data:image/svg+xml," + quote(svg)
 
 
-def _svg(width, height, body, fit="xMidYMid slice"):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+def _svg(width, height, body, fit="xMidYMid slice", left=0):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left} 0 {width} {height}" '
             f'preserveAspectRatio="{fit}">{body}</svg>')
 
 
@@ -77,7 +77,7 @@ def stadium() -> str:
 
 def minar() -> str:
     """Line drawing of Minar-e-Pakistan for the bottom of the sidebar."""
-    return _svg(300, 360, """
+    return _svg(600, 360, """
       <path d="M-300 330 H0 Q90 285 170 312 T300 282 H600 V360 H-300 Z" fill="#15803D" opacity=".28"/>
       <path d="M-300 345 H0 Q110 308 190 332 T300 312 H600 V360 H-300 Z" fill="#22C55E" opacity=".22"/>
       <g fill="none" stroke="#22C55E" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round">
@@ -86,7 +86,7 @@ def minar() -> str:
         <path d="M139 120 H161 M138 155 H162 M137 190 H163"/>
         <path d="M136 226 Q128 250 108 268 M164 226 Q172 250 192 268 M145 226 Q141 252 132 268 M155 226 Q159 252 168 268"/>
         <path d="M96 268 H204 V280 H96 Z M78 280 H222 V294 H78 Z M58 294 H242 V310 H58 Z"/></g>""",
-                fit="xMidYMax meet")
+                fit="xMidYMax meet", left=-150)
 
 
 # --- Small pictures for the Explore cards (all 320 x 150) -----------------------------

@@ -18,7 +18,7 @@ PAGES = [
 ]
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def _stylesheet(modified):
     """`modified` is only here so an edited file is read again."""
     return (Path(__file__).parent / "theme.css").read_text(encoding="utf-8")
@@ -26,8 +26,9 @@ def _stylesheet(modified):
 
 def load_styles():
     css_file = Path(__file__).parent / "theme.css"
-    minar = f'[data-testid="stSidebar"] {{ background: url("{art.as_url(art.minar())}") bottom center / auto 270px no-repeat, #0A1610; }}'
-    st.html(f"<style>{_stylesheet(css_file.stat().st_mtime)}\n{minar}</style>")
+    minar = f'[data-testid="stSidebar"] {{ background: url("{art.as_url(art.minar())}") bottom center / auto 250px no-repeat, #0A1610; }}'
+    stadium = f':root {{ --stadium: url("{art.as_url(art.stadium())}"); }}'
+    st.html(f"<style>{_stylesheet(css_file.stat().st_mtime)}\n{stadium}\n{minar}</style>")
 
 
 def sidebar(current_title):

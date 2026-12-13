@@ -27,5 +27,7 @@ if splash.should_show():
     splash.show()
 else:
     sidebar(page.title)
+    with st.spinner("Getting the scorebook ready…"):
+        splash.warm_up()      # instant after the first visit
     tour.show_if_open()
     page.run()

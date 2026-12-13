@@ -1,5 +1,7 @@
 # app/ui/splash.py
 # The welcome screen, shown once per visit before the app itself.
+import threading
+
 import streamlit as st
 
 from app.ui import art
@@ -13,13 +15,13 @@ def should_show() -> bool:
     return not seen
 
 
+def warm_up():
+    """Load the slow libraries and the model. Takes several seconds, but only the first time."""
+    from app.ui import charts, data   # noqa: F401
+    data.predict.load_bundle()
+
+
 def show():
-    # Only on this screen: hide the sidebar and put the stadium behind everything.
-    st.html(f"""<style>
-        [data-testid="stSidebar"], [data-testid="stHeader"] {{ display: none; }}
-        .stApp {{ background: linear-gradient(rgba(8,17,12,.25), rgba(8,17,12,.8)),
-                  url("{art.as_url(art.stadium())}") center / cover no-repeat fixed; }}
-        </style>""")
     st.html(f"""<div class="pp-splash">
         <img src="{art.as_url(art.logo(animated=True))}" alt="PitchPulse logo">
         <h1>Pitch<span>Pulse</span></h1>
@@ -45,8 +47,4 @@ def show():
         st.rerun()
 
     # The screen is visible now. While the visitor reads it, load what the next page needs.
-    # (Imported down here because these libraries take several seconds the first time.)
-    from app.ui import charts, data   # noqa: F401
-    data.load_model()
-    data.load_metrics()
-    data.load_test_predictions()
+    threading.Thread(target=warm_up, daemon=True).start()

@@ -10,37 +10,37 @@ from src import predict
 from src.paths import PROCESSED_DIR, REPORTS_DIR
 
 
-@st.cache_resource
+@st.cache_resource(show_spinner=False)
 def load_model():
     return predict.load_bundle()
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def load_metrics():
     return json.loads((REPORTS_DIR / "metrics.json").read_text(encoding="utf-8"))
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def load_matches():
     return predict.list_matches()
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def load_curve(match_id):
     return predict.match_curve(match_id)
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def load_turning_points(match_id, n):
     return predict.turning_points(match_id, n)
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def load_test_predictions():
     return pd.read_parquet(PROCESSED_DIR / "test_predictions.parquet", columns=["p_chase", "chase_won"])
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def load_worm(match_id):
     """Cumulative runs at the end of each over, for both innings."""
     balls = pd.read_parquet(PROCESSED_DIR / "balls.parquet", filters=[("match_id", "==", match_id)],
