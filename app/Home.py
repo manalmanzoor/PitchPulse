@@ -14,7 +14,7 @@ import streamlit as st
 from app.ui import splash, tour
 from app.ui.components import PAGES, friendly_errors, load_styles, sidebar
 
-st.set_page_config(page_title="PitchPulse", page_icon="🏏", layout="wide")
+st.set_page_config(page_title="PitchPulse", page_icon="🏏", layout="wide", initial_sidebar_state=248)
 load_styles()
 
 # position="hidden": Streamlit handles the page addresses, we draw the menu ourselves.

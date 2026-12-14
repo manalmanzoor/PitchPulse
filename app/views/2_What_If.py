@@ -3,8 +3,8 @@ from html import escape
 
 import streamlit as st
 
-from app.ui.charts import GRID, HELPS, HURTS, bar_chart, gauge, percent, show
-from app.ui.components import footer, friendly_errors, info_tip, page_header, section_title
+from app.ui.charts import GRID, HELPS, HURTS, TEXT, bar_chart, gauge, percent, show
+from app.ui.components import footer, friendly_errors, info_tip, page_header, panel, section_title
 from src.last_over import LAST_OVER
 from src.predict import win_prob_state
 from src.validation import MAX_BALLS, MAX_TARGET, MAX_WICKETS, validate_state
@@ -64,30 +64,32 @@ def what_if():
         for field, value in START.items():
             st.session_state.setdefault(field, value)
 
-        with st.container(horizontal=True):
-            for label, numbers in PRESETS.items():
-                st.button(label, on_click=use_preset, args=(numbers,))
+        section_title("Set the situation")
+        with panel("situation"):
+            with st.container(horizontal=True):
+                for label, numbers in PRESETS.items():
+                    st.button(label, on_click=use_preset, args=(numbers,))
 
-        st.text_input("Describe it in your own words", key="situation", on_change=use_text,
-                      placeholder=EXAMPLE, max_chars=120)
-        if st.session_state.get("text_problem"):
-            red_text(st, st.session_state["text_problem"])
+            st.text_input("Describe it in your own words", key="situation", on_change=use_text,
+                          placeholder=EXAMPLE, max_chars=120)
+            if st.session_state.get("text_problem"):
+                red_text(st, st.session_state["text_problem"])
 
-        # 0 can be entered on purpose: validate_state then explains that the match is over.
-        boxes = st.columns(4)
-        state = {
-            "runs_needed": boxes[0].number_input(
-                "Runs needed", 0, MAX_TARGET, step=1, key="runs_needed",
-                help="Runs the chasing team still has to score to win."),
-            "balls_left": boxes[1].number_input(
-                "Balls left", 0, MAX_BALLS, step=1, key="balls_left", help="6 balls = 1 over. 120 = the full 20 overs."),
-            "wickets_left": boxes[2].number_input(
-                "Wickets left", 0, MAX_WICKETS, step=1, key="wickets_left",
-                help="10 at the start. At 0 the team is all out."),
-            "target": boxes[3].number_input(
-                "Target", 0, MAX_TARGET, step=1, key="target",
-                help="The full score to reach. It matters less than the other three numbers."),
-        }
+            # 0 can be entered on purpose: validate_state then explains that the match is over.
+            boxes = st.columns(4)
+            state = {
+                "runs_needed": boxes[0].number_input(
+                    "Runs needed", 0, MAX_TARGET, step=1, key="runs_needed",
+                    help="Runs the chasing team still has to score to win."),
+                "balls_left": boxes[1].number_input(
+                    "Balls left", 0, MAX_BALLS, step=1, key="balls_left", help="6 balls = 1 over. 120 = the full 20 overs."),
+                "wickets_left": boxes[2].number_input(
+                    "Wickets left", 0, MAX_WICKETS, step=1, key="wickets_left",
+                    help="10 at the start. At 0 the team is all out."),
+                "target": boxes[3].number_input(
+                    "Target", 0, MAX_TARGET, step=1, key="target",
+                    help="The full score to reach. It matters less than the other three numbers."),
+            }
         ok, errors, warnings = validate_state(**state)
         for box, field in zip(boxes, FIELDS):
             if field in errors:
@@ -102,7 +104,8 @@ def what_if():
 
 def result(*state):
     now = win_prob_state(*state)
-    with st.container(key="what_if_result"):
+    section_title("Chance of winning")
+    with panel("what_if_result"):
         left, right = st.columns([1, 1.3], gap="large", vertical_alignment="center")
         with left:
             gauge(now, verdict(now))
@@ -110,7 +113,7 @@ def result(*state):
             st.html(f'''<div class="pp-rate">Required run rate: <b>{rate:.1f} an over</b>
                 {info_tip("Runs needed per over from here to win.")}</div>''')
         with right:
-            section_title("What happens next?")
+            st.markdown("**What happens next?**")
             after = next_ball(*state)
             labels = [f"{percent(p)}  ({round((p - now) * 100):+d})" for p in after.values()]
             fig = bar_chart(after, [p * 100 for p in after.values()], [""] * len(after),
@@ -120,14 +123,14 @@ def result(*state):
             fig.add_scatter(x=[104] * len(after), y=list(after), text=labels, mode="text",
                             textposition="middle right", hoverinfo="skip", showlegend=False)
             fig.update_traces(hovertemplate="%{y}: %{x:.0f}%<extra></extra>", selector={"type": "bar"})
-            fig.add_vline(x=now * 100, line_dash="dash", line_color="#E8F0EA", line_width=1)
+            fig.add_vline(x=now * 100, line_dash="dash", line_color=TEXT, line_width=1)
             fig.update_xaxes(tickvals=[0, 25, 50, 75, 100]).update_layout(showlegend=False)
             show(fig, key="next_ball")
             st.caption("The dashed line is the chance right now. Brackets show the change in percentage points.")
 
     section_title("Why?")
     pushes = explain_in_groups(*state)
-    left, right = st.columns(2, gap="large")
+    left, right = panel("why").columns(2, gap="large", vertical_alignment="center")
     items = "".join(
         f'<li><i class="{"helps" if helps else "hurts"}">{"▲ Helps" if helps else "▼ Hurts"}</i>'
         f"<b>{escape(name)}</b>: {escape(fact)}</li>"

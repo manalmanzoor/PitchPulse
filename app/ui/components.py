@@ -7,9 +7,11 @@ from contextlib import contextmanager
 from html import escape
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 from app.ui import art
+from app.ui.teams import team_code, team_colour
 
 # (file, name in the menu, icon). The order here is the order in the sidebar.
 PAGES = [
@@ -29,9 +31,14 @@ def _stylesheet(modified):
 
 def load_styles():
     css_file = Path(__file__).parent / "theme.css"
-    minar = f'[data-testid="stSidebar"] {{ background: url("{art.as_url(art.minar())}") bottom center / auto 250px no-repeat, #0A1610; }}'
-    stadium = f':root {{ --stadium: url("{art.as_url(art.stadium())}"); }}'
-    st.html(f"<style>{_stylesheet(css_file.stat().st_mtime)}\n{stadium}\n{minar}</style>")
+    stadium = art.as_url(art.stadium())
+    pictures = {
+        "--stadium": stadium,
+        "--hero": art.photo("hero") or stadium,
+        "--sidebar-art": art.photo("sidebar") or art.as_url(art.minar()),
+    }
+    variables = " ".join(f'{name}: url("{address}");' for name, address in pictures.items())
+    st.html(f"<style>{_stylesheet(css_file.stat().st_mtime)}\n:root {{ {variables} }}</style>")
 
 
 def sidebar(current_title):
@@ -55,9 +62,10 @@ def sidebar(current_title):
 
 def page_header(title, subtitle=None, how_to=None):
     """Title, one line about the page, and an optional "how to use" list that folds away."""
-    st.title(title)
-    if subtitle:
-        st.write(subtitle)
+    with st.container(key="page_header"):
+        st.title(title, anchor=False)
+        if subtitle:
+            st.write(subtitle)
     if how_to:
         with st.expander("How to use this page", icon=":material/help:"):
             st.markdown("\n".join(f"{n}. {step}" for n, step in enumerate(how_to, start=1)))
@@ -68,7 +76,8 @@ def _count(number, word):
 
 
 def match_title(match, curve):
-    """Show "A chasing 180 against B" with the result. Returns both lines as text."""
+    """The match summary card: both teams, the result, where and when.
+    Returns "A chasing 180 against B" and the result as text."""
     chasing, end = match["chasing_team"], curve.iloc[-1]
     defending = match["team2"] if chasing == match["team1"] else match["team1"]
     if match["chase_won"]:
@@ -77,8 +86,14 @@ def match_title(match, curve):
         margin = _count(match["target"] - 1 - end["runs_so_far"], "run")
     title = f"{chasing} chasing {match['target']} against {defending}"
     result = f"{match['winner']} won by {margin}"
-    st.html(f'''<div class="pp-title"><b role="heading" aria-level="2">{escape(title)}</b>
-        <span>Result: {escape(result)}</span></div>''')
+    side = lambda team, role: f'''<div class="side"><i style="--team:{team_colour(team)}">{escape(team_code(team))}</i>
+        <div><b>{escape(team)}</b><small>{escape(role)}</small></div></div>'''
+    date = pd.to_datetime(match["date"])
+    facts = [("Target", match["target"]), ("Result", result), ("Ground", match["venue"]),
+             ("Date", f"{date.day} {date:%B %Y}")]
+    st.html(f'''<div class="pp-card pp-match" role="group" aria-label="{escape(title)}">
+        <div class="teams">{side(chasing, "Chasing")}<span>vs</span>{side(defending, "Defending")}</div>
+        <dl>{"".join(f"<div><dt>{k}</dt><dd>{escape(str(v))}</dd></div>" for k, v in facts)}</dl></div>''')
     return title, result
 
 
@@ -126,23 +141,31 @@ def info_tip(text) -> str:
     return f'<span class="pp-tip" tabindex="0" role="note" aria-label="{escape(text)}" data-tip="{escape(text)}">ⓘ</span>'
 
 
-def hero(tagline, text):
-    st.html(f"""<div class="pp-hero" style="background-image:url('{art.as_url(art.stadium())}')">
-        <div><h1>Pitch<span>Pulse</span></h1><h2>{escape(tagline)}</h2><p>{escape(text)}</p></div>
-        <img src="{art.as_url(art.logo())}" alt=""></div>""")
+def panel(key):
+    """A card that can hold charts, tables and widgets:  with panel("season"): ..."""
+    return st.container(key=f"panel_{key}")
+
+
+def hero(tagline, text, page, button):
+    """The big banner on Home, with one button that opens `page`."""
+    with st.container(key="hero"):
+        st.html(f"""<div class="pp-hero"><h1>Pitch<span>Pulse</span></h1>
+            <h2>{escape(tagline)}</h2><p>{escape(text)}</p></div>""")
+        st.page_link(page, label=button, icon=":material/arrow_forward:")
 
 
 def metric_card(icon, label, value, tip=None):
-    st.html(f"""<div class="pp-card pp-metric"><div class="icon">{icon}</div><div>
+    st.html(f"""<div class="pp-card pp-metric"><div class="icon"><img src="{art.as_url(art.icon(icon))}" alt=""></div><div>
         <div class="label">{escape(label)}{info_tip(tip) if tip else ''}</div>
         <div class="value">{escape(str(value))}</div></div></div>""")
 
 
 def explore_card(key, picture, text, page, title):
-    """A picture card that opens a page when clicked anywhere."""
+    """A picture card that opens a page when clicked anywhere. `picture` is an image address."""
     with st.container(key=f"explore_{key}"):
-        st.html(f'<div class="pp-explore"><img src="{art.as_url(picture)}" alt=""><p>{escape(text)}</p></div>')
+        st.html(f'<div class="pp-explore"><img src="{picture}" alt=""></div>')
         st.page_link(page, label=title, icon=":material/arrow_forward:")
+        st.html(f'<p class="pp-explore-text">{escape(text)}</p>')
 
 
 def numbered_steps(steps):

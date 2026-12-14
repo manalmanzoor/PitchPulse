@@ -15,33 +15,26 @@ CALL_OVERS = (6, 12, 17)      # where "Make your call" pauses the match
 # The fixed skeleton. Each data-el is a spot the JavaScript fills in.
 HTML = """
 <div class="frame"><div class="player">
-  <div class="chips"><span class="label">Key moments:</span><span class="chips" data-el="chips"></span></div>
-
+  <h3>Replay controls</h3>
   <div class="card">
-    <div class="names">
-      <div><span data-el="chasing"></span><b data-el="p-left"></b></div>
-      <div><b data-el="p-right"></b><span data-el="defending"></span></div>
+    <div class="timeline">
+      <div class="now"><b data-el="position"></b><span data-el="situation"></span></div>
+      <div class="track"><input type="range" min="0" value="0" data-el="scrubber" aria-label="Jump to any ball">
+        <div class="marks" data-el="marks" aria-hidden="true"></div></div>
+      <div class="ticks" data-el="ticks" aria-hidden="true"></div>
     </div>
-    <div class="bar" data-el="bar"><div data-el="bar-left"></div></div>
-  </div>
-
-  <div class="card">
     <div class="controls">
-      <button data-el="restart" aria-label="Restart" title="Restart"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
-      <button data-el="back" aria-label="Back one ball" title="Back one ball"><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM20 5v14L10 12z"/></svg></button>
-      <button data-el="play" class="play"><svg class="play-icon" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><svg class="pause-icon" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><span data-el="play-text">Play</span></button>
-      <button data-el="forward" aria-label="Forward one ball" title="Forward one ball"><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM4 5v14l10-7z"/></svg></button>
-      <span class="speeds" role="group" aria-label="Speed">
-        <button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button>
+      <span class="speeds" role="group" aria-label="Speed"><span class="label">Speed</span>
+        <button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button></span>
+      <span class="transport">
+        <button class="round" data-el="restart" aria-label="Restart" title="Restart"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+        <button class="round" data-el="back" aria-label="Back one ball" title="Back one ball (←)"><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM20 5v14L10 12z"/></svg></button>
+        <button data-el="play" class="play" title="Play or pause (Space)"><svg class="play-icon" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><svg class="pause-icon" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><span data-el="play-text">Play</span></button>
+        <button class="round" data-el="forward" aria-label="Forward one ball" title="Forward one ball (→)"><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM4 5v14l10-7z"/></svg></button>
         <button data-el="instant" title="Jump to the end">Instant</button></span>
-      <span class="actions">
       <label class="switch" title="Pauses three times and asks who you think will win"><input type="checkbox" data-el="calls"> Make your call</label>
-      <button data-el="whatif">What if from here?</button>
-      <button data-el="share"><span data-el="share-text">Share moment</span></button></span>
     </div>
-    <div class="scrub"><input type="range" min="0" value="0" data-el="scrubber" aria-label="Jump to any ball"><span data-el="position"></span></div>
-    <input class="link" data-el="link" readonly hidden aria-label="Link to this moment">
-    <p class="hint">Space = play or pause · ← → = one ball · drag the slider to jump</p>
+    <p class="hint">Space = play or pause · ← → = one ball · drag the timeline to jump</p>
   </div>
 
   <div class="card question" data-el="question" hidden>
@@ -49,31 +42,45 @@ HTML = """
     <div><button class="team" data-el="pick-chasing"></button><button class="team" data-el="pick-defending"></button><button data-el="pick-skip">Skip</button></div>
   </div>
 
+  <h3>Win probability</h3>
+  <div class="card">
+    <div class="names">
+      <div data-el="side-left"><b data-el="p-left"></b><span data-el="chasing"></span></div>
+      <div data-el="side-right"><b data-el="p-right"></b><span data-el="defending"></span></div>
+    </div>
+    <div class="bar" data-el="bar"><div data-el="bar-left"></div></div>
+    <div class="legend"><span><i></i>Chasing team's chance of winning</span><span><i class="dot"></i>Wicket</span><span><i class="key"></i>Key moment</span></div>
+    <div class="chartbox" data-el="chartbox"><svg class="chart" data-el="chart" role="img" aria-label="Chance of winning through the chase"></svg><div class="tip" data-el="tip" hidden></div></div>
+    <div class="under">
+      <div class="chips"><span class="label">Jump to a key moment</span><span class="chips" data-el="chips"></span></div>
+      <span class="actions"><button data-el="whatif">What if from here?</button>
+      <button data-el="share"><span data-el="share-text">Share moment</span></button></span>
+    </div>
+    <input class="link" data-el="link" readonly hidden aria-label="Link to this moment">
+  </div>
+
+  <div class="card result" data-el="result" hidden>
+    <h4 data-el="result-text"></h4>
+    <div data-el="call-card" hidden><table><thead><tr><th>Your calls</th><th>You said</th><th>The model said</th></tr></thead>
+      <tbody data-el="call-list"></tbody></table></div>
+  </div>
+
+  <h3>Match statistics</h3>
   <div class="main">
     <div class="card">
-      <div class="legend"><span><i></i>Chasing team's chance of winning</span><span><i class="dot"></i>Wicket</span></div>
-      <div class="chartbox" data-el="chartbox"><svg class="chart" data-el="chart" role="img" aria-label="Chance of winning through the chase"></svg><div class="tip" data-el="tip" hidden></div></div>
-    </div>
-    <div class="card">
-      <div class="score" data-el="score"></div><div class="label" data-el="overs"></div>
+      <div class="top"><div><div class="score" data-el="score"></div><div class="label" data-el="overs"></div></div>
+        <span data-el="momentum"></span></div>
       <div class="stats">
         <div><span class="label">Target</span><b data-el="target"></b></div>
         <div><span class="label">Runs needed</span><b data-el="need"></b></div>
         <div><span class="label">Balls left</span><b data-el="left"></b></div>
         <div title="Runs per over so far"><span class="label">Current rate</span><b data-el="crr"></b></div>
         <div title="Runs per over needed from here"><span class="label">Required rate</span><b data-el="rrr"></b></div>
+        <div><span class="label">Wickets left</span><b data-el="in-hand"></b></div>
       </div>
-      <span data-el="momentum"></span>
     </div>
+    <div class="card"><span class="label">Last 5 balls</span><ul class="feed" data-el="feed"></ul></div>
   </div>
-
-  <div class="card" data-el="result" hidden>
-    <h4 data-el="result-text"></h4>
-    <div data-el="call-card" hidden><table><thead><tr><th>Your calls</th><th>You said</th><th>The model said</th></tr></thead>
-      <tbody data-el="call-list"></tbody></table></div>
-  </div>
-
-  <div class="card"><span class="label">Last 5 balls</span><ul class="feed" data-el="feed"></ul></div>
 </div></div>
 """
 

@@ -9,8 +9,9 @@ import streamlit as st
 from app.ui.art import as_url
 from app.ui.teams import GREY, team_colour
 
-GRID, MUTED, TEXT = "#1F3A2B", "#9DB0A3", "#E8F0EA"
-PRIMARY, ACCENT, DANGER = "#22C55E", "#FACC15", "#EF4444"
+GRID, MUTED, TEXT = "#23322B", "#97A69E", "#E9EFEB"
+PRIMARY, DANGER = "#4FB286", "#E07070"
+LIME = "#A8DB5C"                   # kept for the one thing on a chart that matters most
 HELPS, HURTS = PRIMARY, DANGER     # good or bad for the chase; always shown with + or - too
 
 
@@ -55,10 +56,10 @@ def win_bar(chasing, defending, p, colours=None):
 
 def gauge(p, verdict):
     """Half-circle dial with the chance of winning in the middle."""
-    # The arc is 100 units long (pathLength), so the gold part is simply p x 100 units.
+    # The arc is 100 units long (pathLength), so the lime part is simply p x 100 units.
     arc = '<path d="M12 100 A88 88 0 0 1 188 100" pathLength="100" fill="none" stroke-width="18"'
     dial = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110">{arc} stroke="{GRID}"/>'
-            f'{arc} stroke="{ACCENT}" stroke-dasharray="{p * 100:.1f} 200"/></svg>')
+            f'{arc} stroke="{LIME}" stroke-dasharray="{p * 100:.1f} 200"/></svg>')
     st.html(f"""<div class="pp-gauge"><img src="{as_url(dial)}" alt="">
         <b>{escape(percent(p))}</b><small>chasing team's chance of winning</small>
         <strong>{escape(verdict)}</strong></div>""")
@@ -124,7 +125,7 @@ def calibration_chart(test):
     fig.add_scatter(x=[0, 100], y=[0, 100], mode="lines", name="Perfect",
                     line=dict(color=MUTED, dash="dash", width=1), hoverinfo="skip")
     fig.add_scatter(x=predicted * 100, y=actual * 100, mode="lines+markers", name="PitchPulse",
-                    line=dict(color=PRIMARY, width=3), marker_size=9,
+                    line=dict(color=LIME, width=3), marker_size=8,
                     hovertemplate="Predicted: %{x:.0f}%<br>Really won: %{y:.0f}%<extra></extra>")
     fig.update_xaxes(title="Predicted chance of winning (%)", range=[0, 102])
     fig.update_yaxes(title="Chases really won (%)", range=[0, 102])

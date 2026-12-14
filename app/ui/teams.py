@@ -7,7 +7,7 @@ GREY = "#7C8C82"   # for any team that is not in the list yet
 TEAMS = {
     "Islamabad United": ("IU", "#EB6263"),
     "Karachi Kings": ("KK", "#338CED"),
-    "Lahore Qalandars": ("LQ", "#0AAC23"),
+    "Lahore Qalandars": ("LQ", "#3FA65F"),
     "Multan Sultans": ("MS", "#00A888"),
     "Peshawar Zalmi": ("PZ", "#D28E05"),
     "Quetta Gladiators": ("QG", "#9887EF"),

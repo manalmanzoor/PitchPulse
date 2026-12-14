@@ -1,16 +1,16 @@
 [theme]
 base = "dark"
-primaryColor = "#22C55E"
-backgroundColor = "#08110C"
-secondaryBackgroundColor = "#13261C"
-textColor = "#E8F0EA"
-borderColor = "#1F3A2B"
+primaryColor = "#A8DB5C"
+backgroundColor = "#0A0E0D"
+secondaryBackgroundColor = "#16211C"
+textColor = "#E9EFEB"
+borderColor = "#23322B"
 baseRadius = "10px"
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
 headingFont = "Poppins:https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap"
 
 [theme.sidebar]
-backgroundColor = "#0A1610"
+backgroundColor = "#0B110F"
 
 [client]
 toolbarMode = "minimal"      # no "Deploy" button or developer menu

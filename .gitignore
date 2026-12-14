@@ -8,3 +8,6 @@ __pycache__/
 
 # Mockup only: it shows photos we may not publish
 docs/design_reference.png
+
+# Pictures cut from the mockup (player photo). The app draws its own artwork when they are missing.
+app/assets/photos/

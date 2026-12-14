@@ -6,7 +6,7 @@
 // pos = 12.4 means "40% of the way from ball 12 to ball 13". Playing just makes `pos` grow
 // a little on every screen refresh, and render() draws whatever `pos` says.
 
-const CHART_HEIGHT = 300;
+const CHART_HEIGHT = 380;
 const PAD = { left: 44, right: 14, top: 14, bottom: 34 };
 const BALLS_PER_SECOND = 2;            // at 1x speed
 const SVG = "http://www.w3.org/2000/svg";
@@ -50,7 +50,7 @@ export default function (component) {
 
   // ---- The chart: the fixed parts are drawn once, then only the line and dot move ----
   const chart = $("chart");
-  let line, fill, head, ring, wicketMarks;
+  let line, fill, head, headText, ring, wicketMarks, momentMarks;
 
   function drawChart() {
     width = Math.max(280, $("chartbox").clientWidth);
@@ -67,6 +67,10 @@ export default function (component) {
     shape("text", { x: width - PAD.right, y: CHART_HEIGHT - 1, "text-anchor": "end" }, chart).textContent = "overs";
     fill = shape("path", { class: "fill" }, chart);
     line = shape("polyline", { class: "line" }, chart);
+    momentMarks = data.moments.map((m) => {
+      const mark = shape("circle", { cx: x(balls[m.i]), cy: y(balls[m.i].p), r: 11, class: "moment" }, chart);
+      return { i: m.i, mark };
+    });
     wicketMarks = balls.map((b, i) => {
       if (!b.wicket) return null;
       const cx = x(b), cy = y(b.p), mark = shape("g", { class: "wicket" }, chart);
@@ -75,7 +79,8 @@ export default function (component) {
       return { i, mark };
     }).filter(Boolean);
     ring = shape("circle", { r: 13, class: "ring" }, chart);
-    head = shape("circle", { r: 5.5, class: "head" }, chart);
+    head = shape("circle", { r: 6, class: "head" }, chart);
+    headText = shape("text", { class: "head-text" }, chart);
   }
 
   // ---- Draw the moment `pos` ----
@@ -93,7 +98,13 @@ export default function (component) {
     fill.setAttribute("d", `M${PAD.left},${y(0)} L${text.replaceAll(" ", " L")} L${tip[0]},${y(0)} Z`);
     head.setAttribute("cx", tip[0]);
     head.setAttribute("cy", tip[1]);
-    for (const w of wicketMarks) w.mark.style.display = w.i <= i ? "" : "none";
+    // The number beside the dot. It moves to the left side when there is no room on the right.
+    const roomRight = tip[0] < width - 70;
+    headText.setAttribute("x", tip[0] + (roomRight ? 16 : -16));
+    headText.setAttribute("y", Math.min(Math.max(tip[1] - 10, 18), y(0) - 8));
+    headText.setAttribute("text-anchor", roomRight ? "start" : "end");
+    headText.textContent = percent(from.p, from.over);
+    for (const w of [...wicketMarks, ...momentMarks]) w.mark.style.display = w.i <= i ? "" : "none";
     const ringed = highlighted !== null && highlighted <= i ? balls[highlighted] : null;
     ring.style.display = ringed ? "" : "none";
     if (ringed) { ring.setAttribute("cx", x(ringed)); ring.setAttribute("cy", y(ringed.p)); }
@@ -105,9 +116,14 @@ export default function (component) {
   function renderBall(i) {
     const b = balls[i];
     $("scrubber").value = i;
+    $("scrubber").style.setProperty("--done", (i / last) * 100 + "%");
     $("scrubber").setAttribute("aria-valuetext", `Over ${b.ball}, ${percent(b.p, b.over)}`);
     $("position").textContent = i === 0 ? "Before the first ball" : `Over ${b.ball}`;
 
+    $("situation").textContent = b.over ? data.result : `${b.score}/${b.wickets} · ${Math.max(b.need, 0)} needed off ${b.left}`;
+
+    $("side-left").className = b.p >= 0.5 ? "lead" : "";          // the favourite is highlighted
+    $("side-right").className = b.p <= 0.5 ? "lead" : "";
     $("bar-left").style.width = b.p * 100 + "%";
     $("p-left").textContent = percent(b.p, b.over);
     $("p-right").textContent = percent(1 - b.p, b.over);
@@ -116,6 +132,7 @@ export default function (component) {
     $("overs").textContent = `${b.overs} overs`;
     $("need").textContent = Math.max(b.need, 0);
     $("left").textContent = b.left;
+    $("in-hand").textContent = 10 - b.wickets;
     $("crr").textContent = b.crr.toFixed(1);
     $("rrr").textContent = b.over ? "–" : b.rrr.toFixed(1);
 
@@ -158,7 +175,8 @@ export default function (component) {
   function tick(now) {
     if (!playing) return;
     // If the tab was in the background, `now` jumps; never move more than a quarter second.
-    const seconds = Math.min(0.25, (now - lastTime) / 1000);
+    // The first frame can be stamped just before Play was pressed, so never move backwards either.
+    const seconds = Math.max(0, Math.min(0.25, (now - lastTime) / 1000));
     lastTime = now;
     const before = Math.floor(pos);
     pos = Math.min(last, pos + seconds * BALLS_PER_SECOND * speed);
@@ -249,6 +267,15 @@ export default function (component) {
   $("target").textContent = data.target;
   $("result-text").textContent = data.result;
   $("scrubber").max = last;
+  // Marks under the timeline: wickets, key moments and every fifth over.
+  const place = (node, i) => { node.style.left = (i / last) * 100 + "%"; return node; };
+  $("marks").replaceChildren(
+    ...balls.flatMap((b, i) => (b.wicket ? [place(el("i", "wicket"), i)] : [])),
+    ...data.moments.filter((m) => !balls[m.i].wicket).map((m) => place(el("i", "key"), m.i)));
+  $("ticks").replaceChildren(...[0, 5, 10, 15, 20].flatMap((over) => {
+    const i = balls.findIndex((b) => b.x >= over);
+    return i < 0 ? [] : [place(el("span", "", over === 0 ? "Start" : `${over} ov`), i)];
+  }));
   $("chips").replaceChildren(...data.moments.map((m) => {
     const chip = el("button", "chip " + m.tone, `${balls[m.i].ball} ${m.label} ${signed(m.change)}`);
     on(chip, "click", () => goTo(m.i, m.i));

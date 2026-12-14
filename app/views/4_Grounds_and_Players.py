@@ -1,23 +1,24 @@
 # Which grounds favour chasing, and which players win chases.
 import streamlit as st
 
-from app.ui.charts import HELPS, bar_chart, show
-from app.ui.components import footer, page_header
+from app.ui.charts import HELPS, LIME, bar_chart, show
+from app.ui.components import footer, page_header, panel, section_title
 from src import predict
 
-page_header("Grounds and Players")
+page_header("Grounds & Players", "Where chasing is easiest, and which players change results the most.")
 
-st.subheader("Where is chasing easiest?")
+section_title("Where is chasing easiest?")
 venues = predict.venue_stats(min_matches=8)
-show(bar_chart(
-    venues["venue"], venues["chase_win_pct"],
-    [f"{v.chase_win_pct:.0f}% ({v.matches} matches)" for v in venues.itertuples()],
-    HELPS, "Chases won (%)", x_range=[0, 100],
-))
-st.caption("Grounds with at least 8 full 20-over chases. Small differences can easily be luck, especially with "
-           "few matches. Karachi's ground is counted once, although its name changed.")
+with panel("grounds"):
+    show(bar_chart(
+        venues["venue"], venues["chase_win_pct"],
+        [f"{v.chase_win_pct:.0f}% ({v.matches} matches)" for v in venues.itertuples()],
+        [LIME] + [HELPS] * (len(venues) - 1), "Chases won (%)", x_range=[0, 100],
+    ))
+    st.caption("Grounds with at least 8 full 20-over chases. Small differences can easily be luck, especially with "
+               "few matches. Karachi's ground is counted once, although its name changed.")
 
-st.subheader("Who are the clutch players?")
+section_title("Who are the clutch players?")
 st.markdown(
     "**Win probability added (WPA)** measures how much a player changed the result, not how many runs or "
     "wickets they got. If a six lifts the chase from 40% to 55%, the batter earns +0.15 and the bowler loses "
@@ -26,7 +27,7 @@ st.markdown(
 impact = predict.player_impact(top=20)
 for column, role, title in zip(st.columns(2, gap="large"), ["batters", "bowlers"],
                                ["Batters in chases", "Bowlers defending a target"]):
-    with column:
+    with column, panel(role):
         st.markdown(f"**{title}**")
         top10 = impact[role].head(10)
         show(bar_chart(top10["player"], top10["total_wpa"], [f"{v:+.2f}" for v in top10["total_wpa"]],

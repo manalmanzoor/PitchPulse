@@ -3,7 +3,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.ui.charts import show, style
-from app.ui.components import footer, key_moment_cards, match_title, page_header, section_title
+from app.ui.components import footer, key_moment_cards, match_title, page_header, panel, section_title
 from app.ui.data import (
     load_curve, load_matches, load_turning_points, load_worm, nothing_found, season_team_filters,
 )
@@ -17,7 +17,7 @@ DEFAULT_MATCH = "1475271"
 
 page_header("Match Replay", "Relive a chase and watch each team's chance of winning move with every ball.", [
     "Choose a match. Season and Team make the list shorter.",
-    "Press **Play**, or drag the slider to any ball. The gold line is the chasing team's chance of winning.",
+    "Press **Play**, or drag the slider to any ball. The bright line is the chasing team's chance of winning.",
     "Turn on **Make your call** to test yourself against the model, or pause and press **What if from here?**",
 ])
 
@@ -32,8 +32,9 @@ if "match" in st.query_params:
         st.session_state.pop("replay_match", None)
     st.query_params.clear()      # otherwise the link would keep overriding the dropdown
 
-# --- Pick a match ---
-left, middle, right = st.columns([1, 1.3, 3])
+# --- Match selection ---
+section_title("Match selection")
+left, middle, right = panel("match_selection").columns([1, 1.3, 3])
 season, team = season_team_filters((left, middle))
 matches = predict.list_matches(season, team)
 if matches.empty:
@@ -52,9 +53,12 @@ st.session_state["replay_match"] = match_id
 match = matches.set_index("match_id").loc[match_id]
 curve = load_curve(match_id)
 start = min(st.session_state.get("replay_start", 0), len(curve) - 1)
+
+# --- Match summary ---
+section_title("Match summary")
 title, result = match_title(match, curve)
 
-# --- The player ---
+# --- The player: replay controls, win probability chart and match statistics ---
 asked_at = replay_player(match_payload(curve, result, start, highlight=start or None))
 if asked_at is not None:
     # Take the numbers from our own table, not from the browser.
@@ -68,7 +72,7 @@ if asked_at is not None:
         st.switch_page("views/2_What_If.py")
 
 # --- Below the player ---
-section_title("Key moments")
+section_title("Biggest turning points")
 key_moment_cards(load_turning_points(match_id, 4))
 
 section_title("Runs by over")
@@ -82,6 +86,7 @@ for _, innings in load_worm(match_id).groupby("innings"):
     )
 fig.update_xaxes(title="Overs", range=[-0.2, 20.4], dtick=2)
 fig.update_yaxes(title="Total runs", rangemode="tozero")
-show(style(fig, 340))
+with panel("worm"):
+    show(style(fig, 340))
 
 footer()
