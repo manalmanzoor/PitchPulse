@@ -20,6 +20,7 @@ PAGES = [
     ("views/2_What_If.py", "What-If", ":material/tune:"),
     ("views/3_Turning_Points.py", "Turning Points", ":material/bolt:"),
     ("views/4_Grounds_and_Players.py", "Grounds & Players", ":material/stadium:"),
+    ("views/5_Ask_PitchPulse.py", "Ask PitchPulse", ":material/forum:"),
 ]
 
 
@@ -50,7 +51,6 @@ def sidebar(current_title):
             key = "nav_active" if title == current_title else f"nav_{title}"
             with st.container(key=key):
                 st.page_link(file, label=title, icon=icon)
-        st.html('<div class="pp-soon">Chat Assistant <span>Coming soon</span></div>')
         st.divider()
         if st.button("Take the tour", icon=":material/help:", type="tertiary"):
             st.session_state["tour_step"] = 0

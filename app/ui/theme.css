@@ -51,8 +51,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lime) !importan
 [data-testid="stSidebar"] .st-key-nav_active [data-testid="stPageLink"] a { background: var(--primary-dark); }
 [data-testid="stSidebar"] .st-key-nav_active [data-testid="stPageLink"] a p { color: var(--text); font-weight: 600; }
 [data-testid="stSidebar"] .st-key-nav_active [data-testid="stIconMaterial"] { color: var(--lime); }
-.pp-soon { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: #74847B; font-size: .88rem; white-space: nowrap; }
-.pp-soon span { font-size: .66rem; border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; }
 
 /* On short screens the picture would run into the menu, so it is left out. */
 @media (max-height: 760px) { [data-testid="stSidebar"] { background: #0B110F; } }
@@ -157,6 +155,18 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lime) !importan
 .pp-moment b { display: block; font: 600 1.05rem/1.5 var(--heading); color: var(--text); }
 .pp-moment p { color: var(--muted); font-size: .88rem; margin: 2px 0 10px; }
 .pp-moment strong { color: var(--text); font: 600 1.15rem var(--heading); }
+
+/* --- Ask PitchPulse --- */
+[class*="st-key-panel_starter_"] { height: 100%; gap: .5rem; padding: 16px; }
+[class*="st-key-panel_starter_"] button { justify-content: flex-start; text-align: left; height: auto; min-height: 0; padding: 8px 12px; }
+[class*="st-key-panel_starter_"] button p { font-size: .86rem; line-height: 1.4; }
+.st-key-panel_prefill, .st-key-panel_setup { border-left: 3px solid var(--lime); }
+[data-testid="stChatMessage"] { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; }
+[data-testid="stChatMessageAvatarAssistant"] { background: var(--primary-dark); color: var(--lime); }
+[data-testid="stChatMessageAvatarUser"] { background: var(--surface-2); color: var(--soft); border: 1px solid var(--border); }
+.pp-story { padding: 20px 22px; border-left: 3px solid var(--lime); }
+.pp-story p { color: var(--soft); line-height: 1.7; margin: 0 0 10px; }
+.pp-story small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.6; }
 
 /* --- What-If --- */
 .pp-gauge { text-align: center; max-width: 300px; margin: 0 auto; }

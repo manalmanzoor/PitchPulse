@@ -164,8 +164,10 @@ export default function (component) {
     $("play").setAttribute("aria-label", playing ? "Pause" : "Play");
     $("play").classList.toggle("is-playing", playing);
     $("play-text").textContent = playing ? "Pause" : pos >= last ? "Watch again" : "Play";
-    $("whatif").disabled = playing || !b.canAsk;
-    $("whatif").title = playing ? "Pause first" : b.canAsk ? "" : "Available once the chase is under way";
+    for (const name of ["whatif", "ask"]) {
+      $(name).disabled = playing || !b.canAsk;
+      $(name).title = playing ? "Pause first" : b.canAsk ? "" : "Available once the chase is under way";
+    }
     for (const button of root.querySelectorAll("[data-speed]")) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.speed) === speed));
     }
@@ -296,8 +298,9 @@ export default function (component) {
   on($("pick-defending"), "click", () => answer("defending"));
   on($("pick-skip"), "click", () => answer(null));
   on($("share"), "click", share);
-  // The only message that ever goes back to Python: "open What-If at this ball".
+  // The only messages that go back to Python: "open What-If at this ball" and "ask the chat about it".
   on($("whatif"), "click", () => setTriggerValue("what_if", Math.floor(pos)));
+  on($("ask"), "click", () => setTriggerValue("ask", Math.floor(pos)));
 
   on(document, "keydown", (e) => {
     const target = e.composedPath()[0];

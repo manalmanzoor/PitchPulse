@@ -122,6 +122,20 @@ def check_arguments(schema, arguments) -> tuple:
     return (clean, f"Argument {missing[0]} is missing.") if missing else (clean, None)
 
 
+TARGET_IN_QUESTION = re.compile(r"\btarget\D{0,6}(\d{2,3})\b", re.I)    # "target 180", "target of 180"
+
+
+def fill_target(question, name, arguments):
+    """The LLM sometimes leaves out a target the user did give ("... target 180"); the tool would then
+    assume 170. If the question says it plainly, pass it on."""
+    found = TARGET_IN_QUESTION.search(question)
+    schema = next((s for s in TOOL_SCHEMAS if s["name"] == name), None)
+    if (found and schema and "target" in schema["parameters"]["properties"]
+            and isinstance(arguments, dict) and arguments.get("target") in (None, "")):
+        return {**arguments, "target": int(found[1])}
+    return arguments
+
+
 def run_tool(name, arguments) -> tuple:
     """Run one tool. Returns (arguments used, result). Problems become {"error": ...}, so the LLM can recover."""
     schema = next((s for s in TOOL_SCHEMAS if s["name"] == name), None)
@@ -169,7 +183,7 @@ def answer(question, history=(), on_step=None, chat=llm.chat, provider=None, mod
         for call in reply.tool_calls:
             if on_step:
                 on_step(call["name"])
-            inputs, output = run_tool(call["name"], call["arguments"])
+            inputs, output = run_tool(call["name"], fill_target(question, call["name"], call["arguments"]))
             chart = output.get("chart")
             if chart:
                 result.charts.append(chart)

@@ -68,6 +68,20 @@ def is_ready(provider=None) -> bool:
 
 # --- Groq (and anything else that speaks OpenAI's format) -----------------------------------
 
+def _nullable(schema) -> dict:
+    """Let optional arguments be null. Groq checks every tool call against the schema, and the
+    model often writes "min_target": null for an argument it doesn't need. The agent drops those."""
+    parameters = schema["parameters"]
+    properties = {}
+    for name, spec in parameters["properties"].items():
+        if name not in parameters["required"]:
+            spec = {**spec, "type": [spec["type"], "null"]}
+            if "enum" in spec:
+                spec["enum"] = [*spec["enum"], None]
+        properties[name] = spec
+    return {**schema, "parameters": {**parameters, "properties": properties}}
+
+
 def to_openai(messages, tools, system) -> dict:
     """Translate our messages and tool schemas."""
     out = [{"role": "system", "content": system}]
@@ -83,7 +97,7 @@ def to_openai(messages, tools, system) -> dict:
             out.append({"role": m["role"], "content": m["text"]})
     request = {"messages": out}
     if tools:
-        request["tools"] = [{"type": "function", "function": schema} for schema in tools]
+        request["tools"] = [{"type": "function", "function": _nullable(schema)} for schema in tools]
     return request
 
 

@@ -1,6 +1,7 @@
 # Checks the chat tools: right numbers, safe inputs, small answers. No LLM and no API key needed.
 import inspect
 import json
+import re
 
 import pandas as pd
 import pytest
@@ -179,9 +180,16 @@ def test_plan_uses_the_same_model_as_the_app():
 
 
 def test_plan_finds_the_smallest_rate():
-    needed = tools.plan_chase(**SITUATION)["summary"]["fewest_runs_per_over_to_be_at_50_pct_or_more"]
-    for line, rate in zip(plan_lines(**SITUATION), needed.values()):
+    plan = tools.plan_chase(**SITUATION)["summary"]["plan"]
+    rates = [int(re.search(r"at least (\d+) runs", sentence)[1]) for sentence in plan]
+    assert len(rates) == 4
+    for line, rate in zip(plan_lines(**SITUATION), rates):
         assert line[rate] >= 50 > line[rate - 1]
+
+
+def test_plan_never_counts_on_being_all_out():
+    plan = tools.plan_chase(12, 6, 2, 170)["summary"]["plan"]
+    assert [sentence.split(" in ")[0] for sentence in plan] == ["If 0 wickets lost", "If 1 wicket lost"]
 
 
 def test_plan_stops_at_the_last_ball():

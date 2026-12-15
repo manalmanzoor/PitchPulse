@@ -555,8 +555,8 @@ def plan_chase(runs_needed, balls_left, wickets_left, target=None, overs_ahead=3
         raise ToolError("Less than one over is left, so there is no over to plan. Use next_ball_outcomes instead.")
     overs = min(asked, balls_left // 6)
 
-    # Every mix of 0-20 runs an over and 0-3 wickets lost, and the situation it leads to.
-    grid = pd.DataFrame([(runs, lost) for lost in range(min(MOST_WICKETS_LOST, wickets_left) + 1)
+    # Every mix of 0-20 runs an over and 0-3 wickets lost (never all out), and the situation it leads to.
+    grid = pd.DataFrame([(runs, lost) for lost in range(min(MOST_WICKETS_LOST, wickets_left - 1) + 1)
                          for runs in range(MOST_RUNS_PER_OVER + 1)], columns=["runs_per_over", "lost"])
     grid = grid.assign(
         runs_needed=runs_needed - grid["runs_per_over"] * overs, balls_left=balls_left - 6 * overs,
@@ -572,14 +572,17 @@ def plan_chase(runs_needed, balls_left, wickets_left, target=None, overs_ahead=3
     grid["wickets_lost"] = [f"{w} wicket{'' if w == 1 else 's'} lost" for w in grid["lost"]]
 
     wide = grid.pivot(index="runs_per_over", columns="wickets_lost", values="win_pct")
-    needed = {}
-    for lost in wide.columns[:3]:                      # 0, 1 and 2 wickets
+    # One plain sentence per number of wickets lost: a nested table was easy for the LLM to misread.
+    plan = []
+    for lost in wide.columns:
         enough = wide.index[wide[lost] >= threshold]
-        needed[lost] = int(enough[0]) if len(enough) else f"not reachable, even with {MOST_RUNS_PER_OVER} an over"
+        need = (f"at least {int(enough[0])} runs an over" if len(enough)
+                else f"not reachable, even with {MOST_RUNS_PER_OVER} runs an over")
+        plan.append(f"If {lost} in the next {overs} over(s): {need} to stay at {threshold}% or more.")
 
     summary = {
         "chase_win_pct_now": _win_pct(predict.win_prob_state(*state)), "overs_planned": overs,
-        f"fewest_runs_per_over_to_be_at_{threshold}_pct_or_more": needed,
+        "plan": plan,
         "meaning": f"The model's estimate of the position AFTER the next {overs} over(s), not a guarantee.",
     }
     if overs < asked:
@@ -628,31 +631,34 @@ def project_info(topic):
     if topic is None:
         raise ToolError(f"topic must be one of: {', '.join(TOPICS)}.", TOPICS)
     metrics = json.loads((REPORTS_DIR / "metrics.json").read_text(encoding="utf-8"))
-    used, more = {"source": "README.md"}, {}
+    used, more, size = {"source": "README.md"}, {}, metrics["total_matches"]
     if topic == "data":
         summary = {"text": _readme("How it works").split("\n")[0], "credit": _readme("Credits")}
-    elif topic == "features":
+    elif topic in ("features", "model"):
         summary = {"text": _readme("Features")}
-    elif topic == "model":
-        bundle = predict.load_bundle()
-        summary = {"model_name": bundle["model_name"], "trained_on_matches": bundle["trained_on_matches"],
-                   "text": "\n".join(_readme("How it works").split("\n")[2:])}
+        if topic == "model":
+            bundle = predict.load_bundle()
+            summary = {"model_name": bundle["model_name"], "trained_on_matches": bundle["trained_on_matches"],
+                       "text": "\n".join(_readme("How it works").split("\n")[2:])}
         more["table"] = _what_matters_most()
         used = {"source": "README.md and the saved model",
                 "table": "what matters most to the model, averaged over every ball it learned from"}
     elif topic == "accuracy":
         final = metrics["final_model"]
+        # Accuracy is counted per ball: after each ball, did the team the model favoured go on to win?
         summary = {"model": final["name"], "tested_on_matches": metrics["test_matches"],
-                   "test_seasons": metrics["test_seasons"],
-                   "picks_the_winner_pct": final["accuracy"] * 100,
-                   "picks_the_winner_in_last_5_overs_pct": final["accuracy_last_5_overs"] * 100,
+                   "tested_on_balls": metrics["test_balls"], "test_seasons": metrics["test_seasons"],
+                   "favourite_went_on_to_win_pct_of_balls": final["accuracy"] * 100,
+                   "same_in_last_5_overs_pct": final["accuracy_last_5_overs"] * 100,
                    "log_loss": f"{final['log_loss']:.3f}",
                    "log_loss_if_always_guessing_average": f"{metrics['always_guess_average']['log_loss']:.3f}",
-                   "note": "Lower log loss is better. Tested on matches that were not used for training."}
-        used = {"source": "reports/metrics.json"}
+                   "note": "Accuracy is per ball, not per match: after each test ball, the team the model "
+                           "gave the higher chance went on to win this often. Lower log loss is better. "
+                           "The test matches were not used for training."}
+        used, size = {"source": "reports/metrics.json"}, metrics["test_matches"]
     else:
         summary = {"text": _readme({"limitations": "Limitations", "how_to_use": "What you can do"}[topic])}
-    return {"summary": summary, "filters_used": used, "sample_size": metrics["total_matches"], **more}
+    return {"summary": summary, "filters_used": used, "sample_size": size, **more}
 
 
 # --- Match story (used by story.py only, the LLM can't call it) -------------------------------------

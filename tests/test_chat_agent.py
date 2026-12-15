@@ -163,7 +163,8 @@ def test_openai_format():
     call = request["messages"][2]["tool_calls"][0]
     assert call["type"] == "function" and json.loads(call["function"]["arguments"]) == {"team": "Lahore"}
     assert request["messages"][3]["tool_call_id"] == "a"
-    assert request["tools"][0] == {"type": "function", "function": TOOL_SCHEMAS[0]}
+    team = llm.to_openai([], [TOOL_SCHEMAS[2]], "")["tools"][0]["function"]["parameters"]["properties"]
+    assert team["team"]["type"] == "string" and team["season_from"]["type"] == ["string", "null"]
     assert "tools" not in llm.to_openai(CONVERSATION, [], "Be brief")
 
 
@@ -231,3 +232,11 @@ def test_settings(monkeypatch, secrets, provider, model, ready):
     monkeypatch.setattr("streamlit.secrets", secrets)
     found = llm.settings()
     assert (found["provider"], found["model"], llm.is_ready()) == (provider, model, ready)
+
+
+def test_a_target_in_the_question_is_passed_on():
+    asked = {"runs_needed": 62, "balls_left": 36, "wickets_left": 6}
+    assert agent.fill_target("Need 62 off 36, target 180?", "plan_chase", asked)["target"] == 180
+    assert agent.fill_target("Need 62 off 36, target of 180?", "plan_chase", {**asked, "target": 200})["target"] == 200
+    assert "target" not in agent.fill_target("Need 62 off 36?", "plan_chase", asked)
+    assert "target" not in agent.fill_target("target 180", "team_record", {"team": "Lahore"})

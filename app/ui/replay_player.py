@@ -54,6 +54,7 @@ HTML = """
     <div class="under">
       <div class="chips"><span class="label">Jump to a key moment</span><span class="chips" data-el="chips"></span></div>
       <span class="actions"><button data-el="whatif">What if from here?</button>
+      <button data-el="ask">Ask about this</button>
       <button data-el="share"><span data-el="share-text">Share moment</span></button></span>
     </div>
     <input class="link" data-el="link" readonly hidden aria-label="Link to this moment">
@@ -155,8 +156,9 @@ def match_payload(curve, result, start=0, highlight=None, n_moments=5) -> dict:
 
 
 def replay_player(payload):
-    """Show the player. Returns the ball number when "What if from here?" is pressed, else None."""
+    """Show the player. The reply's `what_if` or `ask` holds the ball number when that button is pressed."""
     reply = _component(
-        data=payload, key=f"replay_{payload['id']}_{payload['start']}", on_what_if_change=lambda: None,
+        data=payload, key=f"replay_{payload['id']}_{payload['start']}",
+        on_what_if_change=lambda: None, on_ask_change=lambda: None,
     )
-    return reply.what_if
+    return reply

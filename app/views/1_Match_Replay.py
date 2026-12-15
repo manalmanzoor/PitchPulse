@@ -1,8 +1,11 @@
 # Match Replay: pick a match, then watch it in the player.
+from html import escape
+
 import plotly.graph_objects as go
 import streamlit as st
 
 from app.ui.charts import show, style
+from app.ui.chat import open_chat_with, situation_question
 from app.ui.components import footer, key_moment_cards, match_title, page_header, panel, section_title
 from app.ui.data import (
     load_curve, load_matches, load_turning_points, load_worm, nothing_found, season_team_filters,
@@ -10,6 +13,8 @@ from app.ui.data import (
 from app.ui.replay_player import match_payload, replay_player
 from app.ui.teams import team_colour
 from src import predict
+from src.chat import agent, llm
+from src.chat.story import write_story
 
 # The 2025 chase between Lahore and Quetta: the favourite changed 13 times, the most in the
 # two test seasons, and it was won with one ball left.
@@ -20,6 +25,32 @@ page_header("Match Replay", "Relive a chase and watch each team's chance of winn
     "Press **Play**, or drag the slider to any ball. The bright line is the chasing team's chance of winning.",
     "Turn on **Make your call** to test yourself against the model, or pause and press **What if from here?**",
 ])
+
+def match_story(match_id):
+    """A button that writes a short report of this match. Each story is written once per visit."""
+    stories = st.session_state.setdefault("stories", {})
+    if match_id not in stories:
+        if not st.button("Write match story", icon=":material/edit_note:"):
+            return
+        if not llm.is_ready():
+            st.info("The match story needs the chat assistant's free Groq key. See README → Chat Assistant setup.")
+            return
+        if agent.questions_used(st.session_state) >= agent.MAX_QUESTIONS:
+            st.info("Demo limit reached — refresh later.")
+            return
+        with st.spinner("Writing the story from the turning points…"):
+            story = write_story(match_id)
+        if story.tokens_used:            # stories share the visitor's question allowance
+            st.session_state["chat_used"] = agent.questions_used(st.session_state) + 1
+        if not story.ok:
+            st.warning(story.text)
+            return
+        stories[match_id] = story
+    story = stories[match_id]
+    paragraphs = "".join(f"<p>{escape(p)}</p>" for p in story.text.split("\n") if p.strip())
+    st.html(f'<div class="pp-card pp-story">{paragraphs}<small>Based on: '
+            f'{escape("; ".join(story.based_on))}</small></div>')
+
 
 # --- A shared link (?match=...&ball=...) decides where we start ---
 if "match" in st.query_params:
@@ -57,18 +88,24 @@ start = min(st.session_state.get("replay_start", 0), len(curve) - 1)
 # --- Match summary ---
 section_title("Match summary")
 title, result = match_title(match, curve)
+match_story(match_id)
 
 # --- The player: replay controls, win probability chart and match statistics ---
-asked_at = replay_player(match_payload(curve, result, start, highlight=start or None))
-if asked_at is not None:
+reply = replay_player(match_payload(curve, result, start, highlight=start or None))
+for asked_at, wants in ((reply.what_if, "what_if"), (reply.ask, "ask")):
+    if asked_at is None:
+        continue
     # Take the numbers from our own table, not from the browser.
     now = curve.iloc[min(max(int(asked_at), 0), len(curve) - 1)]
     if now["stage"] == "live" and now["legal_balls"] > 0:
         st.session_state["replay_start"] = int(asked_at)      # so coming back lands on the same ball
-        st.session_state["what_if_from"] = {
+        situation = {
             "runs_needed": int(now["runs_needed"]), "balls_left": int(now["balls_left"]),
             "wickets_left": int(now["wickets_left"]), "target": int(now["target"]),
         }
+        if wants == "ask":
+            open_chat_with(situation_question(**situation))
+        st.session_state["what_if_from"] = situation
         st.switch_page("views/2_What_If.py")
 
 # --- Below the player ---

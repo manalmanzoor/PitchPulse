@@ -11,3 +11,6 @@ docs/design_reference.png
 
 # Pictures cut from the mockup (player photo). The app draws its own artwork when they are missing.
 app/assets/photos/
+
+# Chat ratings collected while the app runs
+data/feedback/

@@ -4,6 +4,7 @@ from html import escape
 import streamlit as st
 
 from app.ui.charts import GRID, HELPS, HURTS, TEXT, bar_chart, gauge, percent, show
+from app.ui.chat import open_chat_with, situation_question
 from app.ui.components import footer, friendly_errors, info_tip, page_header, panel, section_title
 from src.last_over import LAST_OVER
 from src.predict import win_prob_state
@@ -112,6 +113,9 @@ def result(*state):
             rate = state[0] * 6 / state[1]
             st.html(f'''<div class="pp-rate">Required run rate: <b>{rate:.1f} an over</b>
                 {info_tip("Runs needed per over from here to win.")}</div>''')
+            with st.container(horizontal=True, horizontal_alignment="center"):
+                if st.button("Ask about this", icon=":material/forum:", key="ask_about_this"):
+                    open_chat_with(situation_question(*state))
         with right:
             st.markdown("**What happens next?**")
             after = next_ball(*state)
