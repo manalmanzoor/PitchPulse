@@ -52,11 +52,14 @@ TOOL_SCHEMAS = [
             {"match_id": {"type": "string"}}, ["match_id"]),
     _schema("win_probability", "The model's win % for the chasing team in a situation.", SITUATION, NEEDED),
     _schema("explain_situation", "Win % and the reasons behind it. Use for why questions.", SITUATION, NEEDED),
-    _schema("next_ball_outcomes", "Win % after a dot, single, four, six or wicket next ball.", SITUATION, NEEDED),
+    _schema("next_ball_outcomes", "Win % now and after a dot, single, four, six or wicket next ball. Use for "
+                                  "'what if the next ball is a six / wicket'.", SITUATION, NEEDED),
     _schema("plan_chase", "Runs per over needed in the next overs to keep win % above a threshold.",
             {**SITUATION, "overs_ahead": {"type": "integer", "description": "default 3"},
              "threshold": {"type": "integer", "description": "win %, default 50"}}, NEEDED),
-    _schema("project_info", "How PitchPulse was built. Topic model also says what matters most to the model.",
+    _schema("project_info", "About PitchPulse itself. Topics: data (source, match counts), features, model (how it "
+                            "works, what matters most), accuracy (test matches, test seasons, scores), limitations, "
+                            "how_to_use.",
             {"topic": {"type": "string", "enum": list(tools.TOPICS)}}, ["topic"]),
 ]
 

@@ -23,12 +23,14 @@ log = logging.getLogger("pitchpulse.chat")
 SYSTEM_PROMPT = """You are PitchPulse Assistant, a PSL chase analyst built on Cricsheet ball-by-ball data and the \
 PitchPulse win-probability model.
 - Every number you state must come from a tool result in this conversation. Never use outside knowledge for \
-statistics, and never estimate probabilities or do your own calculations.
+statistics, and never estimate probabilities or do your own calculations (no subtracting, adding or averaging).
+- Copy numbers as given, or round them correctly (48.9 -> 49, never 48). Write counts exactly (83,749, not \
+"over 83,000").
 - If the data cannot answer (player not found, season not covered, not about the PSL), say so plainly and suggest a \
 question you can answer. Call data_coverage if unsure what is covered.
 - If a tool returns suggestions, ask a short "Did you mean ...?" with them. Never pick one yourself.
 - Say which filters were used, and mention the sample size when it is under 5 matches.
-- If a tool result has a target_note or warnings, pass them on.
+- If a tool result has a target_note, a note or warnings, always pass them on in the answer.
 - A situation needs runs needed, balls left and wickets LEFT (10 minus wickets down). 1 over = 6 balls. If one is \
 missing, ask for it.
 - Answer in 2-6 short sentences or a short bullet list, in plain words, without tool names. Reply in the user's \
@@ -122,7 +124,8 @@ def check_arguments(schema, arguments) -> tuple:
     return (clean, f"Argument {missing[0]} is missing.") if missing else (clean, None)
 
 
-TARGET_IN_QUESTION = re.compile(r"\btarget\D{0,6}(\d{2,3})\b", re.I)    # "target 180", "target of 180"
+# "target 180", "target of 180", "chasing 200", "chase of 200"
+TARGET_IN_QUESTION = re.compile(r"\b(?:target|chasing|chase of)\D{0,6}?(\d{2,3})\b(?!\s*(?:\+|or more|and above))", re.I)
 
 
 def fill_target(question, name, arguments):

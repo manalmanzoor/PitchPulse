@@ -240,3 +240,5 @@ def test_a_target_in_the_question_is_passed_on():
     assert agent.fill_target("Need 62 off 36, target of 180?", "plan_chase", {**asked, "target": 200})["target"] == 200
     assert "target" not in agent.fill_target("Need 62 off 36?", "plan_chase", asked)
     assert "target" not in agent.fill_target("target 180", "team_record", {"team": "Lahore"})
+    assert agent.fill_target("Chasing 200, we need 80 off 42", "win_probability", asked)["target"] == 200
+    assert "target" not in agent.fill_target("How often do teams win chasing 180+?", "win_probability", asked)

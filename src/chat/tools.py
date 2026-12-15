@@ -218,7 +218,7 @@ def chase_stats(venue=None, team=None, season_from=None, season_to=None, min_tar
 
 def _won(table, team):
     wins = (table["winner"] == team).sum()
-    return {"matches": len(table), "wins": wins, "win_pct": _pct(wins, len(table))}
+    return {"matches": len(table), "wins": wins, "losses": len(table) - wins, "win_pct": _pct(wins, len(table))}
 
 
 @tool
