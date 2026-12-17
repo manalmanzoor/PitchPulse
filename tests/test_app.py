@@ -122,8 +122,8 @@ def test_what_if_explains_impossible_numbers():
 
 def test_what_if_presets():
     page = open_page("views/2_What_If.py")
-    for label, expected in {"Last-over thriller": [12, 6, 3], "Cruising": [40, 48, 8],
-                            "Collapse": [70, 42, 3], "Powerplay start": [180, 120, 10]}.items():
+    for label, expected in {"Close finish": [12, 6, 3], "Easy chase": [40, 48, 8],
+                            "In trouble": [70, 42, 3], "Fresh start": [180, 120, 10]}.items():
         next(b for b in page.button if b.label.startswith(label)).click().run()
         assert numbers(page)[:3] == expected
         assert "pp-gauge" in html(page) and "pp-note" not in html(page)

@@ -13,12 +13,18 @@ from src.what_if import EXAMPLE, explain_in_groups, next_ball, read_situation, r
 
 FIELDS = ("runs_needed", "balls_left", "wickets_left", "target")
 START = dict(zip(FIELDS, (35, 18, 4, 170)))
+# name -> (icon, (runs needed, balls left, wickets left, target)). Made-up situations, not real matches.
 PRESETS = {
-    "Last-over thriller (12 off 6, 3 wkts)": (12, 6, 3, 170),
-    "Cruising (40 off 48, 8 wkts)": (40, 48, 8, 160),
-    "Collapse (70 off 42, 3 wkts)": (70, 42, 3, 160),
-    "Powerplay start (180 target, 120 balls, 10 wkts)": (180, 120, 10, 180),
+    "Close finish · 12 runs, 6 balls": ("🔥", (12, 6, 3, 170)),
+    "Easy chase · 40 runs, 48 balls": ("🚀", (40, 48, 8, 160)),
+    "In trouble · 70 runs, 42 balls": ("📉", (70, 42, 3, 160)),
+    "Fresh start · 180 runs, 120 balls": ("🏁", (180, 120, 10, 180)),
 }
+
+
+def label_for(text):
+    st.html(f'<div class="pp-step">{escape(text)}</div>')
+
 
 page_header("What-If", "Make up any moment of a chase and see who is more likely to win.", [
     "Press one of the ready-made situations, describe your own in words, or change the numbers.",
@@ -66,16 +72,21 @@ def what_if():
             st.session_state.setdefault(field, value)
 
         section_title("Set the situation")
+        current = tuple(st.session_state[f] for f in FIELDS)
         with panel("situation"):
-            with st.container(horizontal=True):
-                for label, numbers in PRESETS.items():
-                    st.button(label, on_click=use_preset, args=(numbers,))
+            label_for("Try an example (made-up, not a real match)")
+            cards = st.columns(len(PRESETS))
+            for card, (label, (icon, numbers)) in zip(cards, PRESETS.items()):
+                card.button(label, icon=icon, on_click=use_preset, args=(numbers,), width="stretch",
+                            type="primary" if numbers == current else "secondary", key=f"preset_{label}")
 
+            label_for("Or type it")
             st.text_input("Describe it in your own words", key="situation", on_change=use_text,
-                          placeholder=EXAMPLE, max_chars=120)
+                          placeholder=EXAMPLE, max_chars=120, label_visibility="collapsed")
             if st.session_state.get("text_problem"):
                 red_text(st, st.session_state["text_problem"])
 
+            label_for("Or change the numbers")
             # 0 can be entered on purpose: validate_state then explains that the match is over.
             boxes = st.columns(4)
             state = {

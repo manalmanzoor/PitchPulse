@@ -242,6 +242,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lime) !importan
 .pp-story small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.6; }
 
 /* --- What-If --- */
+.st-key-panel_situation { background: linear-gradient(135deg, #24493A 0%, #1B3A2E 100%); border-color: #3C6B57; }
+.st-key-panel_situation .pp-step { color: #E3F2EA; }
+.st-key-panel_situation [data-baseweb="input"], .st-key-panel_situation [data-baseweb="base-input"], .st-key-panel_situation input { background: #12261D; }
+.st-key-panel_situation [data-testid="stBaseButton-secondary"] { background: #2C5744; border-color: #4A7F68; }
+.st-key-panel_situation [data-testid="stBaseButton-secondary"]:hover { border-color: var(--lime); }
+.pp-step { font: 600 .95rem var(--heading); color: var(--soft); margin: 8px 0 8px; }
+[class*="st-key-preset_"] button { min-height: 52px; justify-content: flex-start; font-weight: 600; }
 .pp-gauge { text-align: center; max-width: 300px; margin: 0 auto; }
 .pp-gauge img { width: 100%; display: block; }
 .pp-gauge b { display: block; font: 700 3rem/1 var(--heading); color: var(--text); margin-top: -66px; }

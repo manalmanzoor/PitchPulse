@@ -7,7 +7,7 @@ from app.ui.charts import show, style
 from app.ui.chat import open_chat_with, situation_question
 from app.ui.components import footer, key_moment_cards, match_title, page_header, panel, section_title
 from app.ui.data import (
-    load_curve, load_matches, load_turning_points, load_worm, nothing_found, season_team_filters,
+    load_curve, load_first_innings, load_matches, load_turning_points, load_worm, nothing_found, season_team_filters,
 )
 from app.ui.replay_player import match_payload, replay_player
 from app.ui.teams import team_colour
@@ -61,7 +61,8 @@ section_title("Match summary")
 title, result = match_title(match, curve)
 
 # --- The player: replay controls, win probability chart and match statistics ---
-reply = replay_player(match_payload(curve, result, start, highlight=start or None))
+reply = replay_player(match_payload(curve, result, start, highlight=start or None,
+                                    first_innings=load_first_innings(match_id)))
 for asked_at, wants in ((reply.what_if, "what_if"), (reply.ask, "ask")):
     if asked_at is None:
         continue

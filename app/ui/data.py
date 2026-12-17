@@ -6,7 +6,7 @@ import json
 import pandas as pd
 import streamlit as st
 
-from src import predict
+from src import innings, predict
 from src.paths import PROCESSED_DIR, REPORTS_DIR
 
 
@@ -49,6 +49,15 @@ def load_worm(match_id):
     worm["runs"] = worm.groupby("innings")["runs_total"].cumsum()
     worm["overs_bowled"] = worm["over"] + 1
     return worm
+
+
+@st.cache_data(show_spinner=False)
+def load_first_innings(match_id):
+    """The team that batted first, and every ball of their innings (for the replay animation)."""
+    balls = pd.read_parquet(PROCESSED_DIR / "balls.parquet", filters=[("match_id", "==", match_id)],
+                            columns=["innings", "batting_team", "over", "is_legal", "batter", "bowler", "runs_total", "is_wicket"])
+    team = balls.loc[balls["innings"] == 1, "batting_team"].iloc[0]
+    return team, innings.first_innings_rows(balls)
 
 
 def season_team_filters(columns=None):

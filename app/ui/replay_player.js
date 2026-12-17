@@ -15,12 +15,20 @@ export default function (component) {
   const { data, parentElement, setTriggerValue } = component;
   const root = parentElement.querySelector(".player");
   const $ = (name) => root.querySelector(`[data-el="${name}"]`);
-  const balls = data.balls;
-  const last = balls.length - 1;
+  // Two innings can be played: the first (animation only) and the chase (animation + win chance).
+  // `balls` and `last` always describe the innings on screen.
+  const chase = data.balls;
+  const first = data.first ? data.first.balls : null;
+  let stage = "chase", balls = chase, last = chase.length - 1;
 
   // Streamlit may call this function again for the same match. Carry on where we were.
   const saved = root._saved && root._saved.id === data.id ? root._saved : null;
-  let pos = saved ? saved.pos : data.start;
+  const positions = saved ? saved.positions : { first: 0, chase: data.start };
+  // A fresh match starts with the first innings. A shared link or "What if" return lands in the chase.
+  if (first && (saved ? saved.stage === "first" : data.start === 0 && data.highlight === null)) {
+    stage = "first"; balls = first; last = first.length - 1;
+  }
+  let pos = saved ? saved.pos : positions[stage];
   let calls = saved ? saved.calls : {};      // "make your call" answers: { ballIndex: "chasing" }
   let speed = saved ? saved.speed : 1;
   let playing = false, frame = 0, lastTime = 0, shown = -1, highlighted = null, asking = null;
@@ -68,10 +76,10 @@ export default function (component) {
     fill = shape("path", { class: "fill" }, chart);
     line = shape("polyline", { class: "line" }, chart);
     momentMarks = data.moments.map((m) => {
-      const mark = shape("circle", { cx: x(balls[m.i]), cy: y(balls[m.i].p), r: 11, class: "moment" }, chart);
+      const mark = shape("circle", { cx: x(chase[m.i]), cy: y(chase[m.i].p), r: 11, class: "moment" }, chart);
       return { i: m.i, mark };
     });
-    wicketMarks = balls.map((b, i) => {
+    wicketMarks = chase.map((b, i) => {
       if (!b.wicket) return null;
       const cx = x(b), cy = y(b.p), mark = shape("g", { class: "wicket" }, chart);
       shape("circle", { cx, cy, r: 7 }, mark);
@@ -89,6 +97,12 @@ export default function (component) {
     const part = pos - i;
     const from = balls[i], to = balls[Math.min(last, i + 1)];
 
+    if (stage === "chase") drawLine(i, part, from, to);
+    if (i !== shown) { shown = i; renderBall(i); }       // the words only change once per ball
+    root._saved = { id: data.id, pos, stage, positions, calls, speed };
+  }
+
+  function drawLine(i, part, from, to) {
     // The line: every ball so far, plus the bit on the way to the next ball.
     const points = balls.slice(0, i + 1).map((b) => [x(b), y(b.p)]);
     const tip = [x(from) + (x(to) - x(from)) * part, y(from.p + (to.p - from.p) * part)];
@@ -108,13 +122,75 @@ export default function (component) {
     const ringed = highlighted !== null && highlighted <= i ? balls[highlighted] : null;
     ring.style.display = ringed ? "" : "none";
     if (ringed) { ring.setAttribute("cx", x(ringed)); ring.setAttribute("cy", y(ringed.p)); }
+  }
 
-    if (i !== shown) { shown = i; renderBall(i); }       // the words only change once per ball
-    root._saved = { id: data.id, pos, calls, speed };
+  // The first innings: same panel and animation, but a plain scoreboard instead of win chances.
+  function renderFirstBall(i) {
+    const b = balls[i];
+    $("scrubber").value = i;
+    $("scrubber").style.setProperty("--done", (i / last) * 100 + "%");
+    $("scrubber").setAttribute("aria-valuetext", `Over ${b.ball}, ${b.score} for ${b.wickets}`);
+    $("position").textContent = i === 0 ? "Before the first ball" : `Over ${b.ball}`;
+    $("situation").textContent = `${b.score}/${b.wickets} · ${b.left} balls left`;
+    renderLive(i);
+    $("score").textContent = `${b.score}/${b.wickets}`;
+    $("overs").textContent = `${b.overs} overs`;
+    $("left").textContent = b.left;
+    $("in-hand").textContent = 10 - b.wickets;
+    $("crr").textContent = b.crr.toFixed(1);
+    const feed = $("feed");
+    feed.replaceChildren();
+    for (let k = i; k > Math.max(0, i - 5); k--) {
+      const ball = balls[k], row = el("li", ball.tone);
+      row.append(el("b", "", ball.ball), el("span", "", ball.who), el("strong", "", ball.event), el("em", "", `${ball.score}/${ball.wickets}`));
+      feed.append(row);
+    }
+    if (i === 0) feed.append(el("li", "", "Press play to start the first innings."));
+    $("play").disabled = false;
+    $("result").hidden = true;
+    updateButtons();
+    renderOverlay(i);
+  }
+
+  // The cards drawn over the animation: who is playing, the innings break, and the start of the chase.
+  function renderOverlay(i) {
+    const box = $("overlay");
+    const kind = stage === "first" ? (i === 0 ? "intro" : i === last ? "break" : null) : (i === 0 ? "second" : null);
+    if (!kind) { box.hidden = true; return; }
+    const battingFirst = data.first ? data.first.team : data.defending;
+    const badge = (team) => {
+      const node = el("span", "tb");
+      node.style.setProperty("--team", team.colour);
+      if (team.logo) { const img = el("img"); img.src = team.logo; img.alt = team.name + " logo"; node.append(img); }
+      else node.append(team.code);
+      return node;
+    };
+    const parts = [];
+    if (kind === "intro") {
+      parts.push(el("small", "", "Today's match"));
+      const teams = el("div", "teams");
+      const side = (team) => { const d = el("div", "t"); d.append(badge(team), el("b", "", team.name)); return d; };
+      teams.append(side(battingFirst), el("span", "vs", "VS"), side(battingFirst === data.chasing ? data.defending : data.chasing));
+      parts.push(teams, el("h4", "", `${battingFirst.name} bat first`), el("p", "", "Press Play to start the first innings"));
+    } else if (kind === "break") {
+      parts.push(el("small", "", "Innings break"), el("h4", "", `${battingFirst.name} finished on ${data.first.final}`),
+                 el("p", "", `${data.chasing.name} need ${data.target} to win`));
+      const go = el("button", "go", "Start the chase");
+      on(go, "click", play);
+      parts.push(go);
+    } else {
+      parts.push(el("small", "", "Second innings"), el("h4", "", `${data.chasing.name} are chasing ${data.target}`),
+                 el("p", "", `${data.defending.name} are defending`));
+    }
+    box.replaceChildren(el("div", "ov-box", ""), );
+    box.firstChild.replaceChildren(...parts);
+    box.hidden = false;
   }
 
   function renderBall(i) {
+    if (stage === "first") return renderFirstBall(i);
     const b = balls[i];
+    renderOverlay(i);
     $("scrubber").value = i;
     $("scrubber").style.setProperty("--done", (i / last) * 100 + "%");
     $("scrubber").setAttribute("aria-valuetext", `Over ${b.ball}, ${percent(b.p, b.over)}`);
@@ -238,8 +314,9 @@ export default function (component) {
     box.classList.add("pop");
     animateScene(b, kind, started);
     $("event-big").textContent = big;
-    $("event-who").textContent = started ? b.who : b.over ? data.result : "Press play to start the chase";
-    const change = b.p - prev.p;
+    $("event-who").textContent = started ? b.who : b.over ? data.result
+      : stage === "first" ? "Press play to start the first innings" : "Press play to start the chase";
+    const change = stage === "chase" ? b.p - prev.p : 0;
     $("event-delta").textContent = started && Math.abs(change) >= 0.005
       ? `${change > 0 ? "▲" : "▼"} ${data.chasing.code} chance ${signed(change)}` : "";
 
@@ -258,6 +335,7 @@ export default function (component) {
     $("dots").replaceChildren(...nodes);
     $("over-label").textContent = started ? `This over (over ${b.ovn + 1})` : "This over";
 
+    for (const name of ["runs-row", "runs-track", "prog-hint"]) $(name).hidden = stage === "first";   // no target yet
     const need = Math.max(b.need, 0);
     $("runs-text").textContent = `${b.score} of ${data.target}` + (need ? ` · ${need} to win` : " · target reached");
     $("runs-fill").style.width = Math.min(100, (b.score / data.target) * 100) + "%";
@@ -269,7 +347,7 @@ export default function (component) {
     const b = balls[Math.min(last, Math.floor(pos))];
     $("play").setAttribute("aria-label", playing ? "Pause" : "Play");
     $("play").classList.toggle("is-playing", playing);
-    $("play-text").textContent = playing ? "Pause" : pos >= last ? "Watch again" : "Play";
+    $("play-text").textContent = playing ? "Pause" : pos >= last ? (stage === "first" ? "Start the chase" : "Watch again") : "Play";
     for (const name of ["whatif", "ask"]) {
       $(name).disabled = playing || !b.canAsk;
       $(name).title = playing ? "Pause first" : b.canAsk ? "" : "Available once the chase is under way";
@@ -277,6 +355,48 @@ export default function (component) {
     for (const button of root.querySelectorAll("[data-speed]")) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.speed) === speed));
     }
+  }
+
+  // ---- Switching between the two innings ----
+  function switchStage(next) {
+    pause();
+    closeQuestion();
+    positions[stage] = pos;
+    stage = next;
+    balls = stage === "first" ? first : chase;
+    last = balls.length - 1;
+    pos = positions[stage];
+    shown = -1;
+    highlighted = null;
+    applyStage();
+    render();
+  }
+
+  // Everything that only belongs to one innings is shown or hidden here.
+  function applyStage() {
+    const inFirst = stage === "first";
+    // The batter's shirt is the batting team's colour; the bowler and keeper wear the other team's.
+    root.style.setProperty("--chasing", (inFirst ? data.first.team : data.chasing).colour);
+    root.style.setProperty("--defending", (inFirst ? data.chasing : data.defending).colour);
+    for (const name of ["win-h", "win-card"]) $(name).hidden = inFirst;
+    for (const name of ["target", "need", "rrr"]) $(name).parentElement.hidden = inFirst;
+    $("momentum").hidden = inFirst;
+    $("calls").closest("label").hidden = inFirst;
+    for (const button of root.querySelectorAll("[data-stage]")) button.setAttribute("aria-pressed", String(button.dataset.stage === stage));
+    drawTimeline();
+  }
+
+  // Marks under the timeline: wickets, key moments (chase only) and every fifth over.
+  function drawTimeline() {
+    $("scrubber").max = last;
+    const place = (node, i) => { node.style.left = (i / last) * 100 + "%"; return node; };
+    $("marks").replaceChildren(
+      ...balls.flatMap((b, i) => (b.wicket ? [place(el("i", "wicket"), i)] : [])),
+      ...(stage === "chase" ? data.moments.filter((m) => !chase[m.i].wicket).map((m) => place(el("i", "key"), m.i)) : []));
+    $("ticks").replaceChildren(...[0, 5, 10, 15, 20].flatMap((over) => {
+      const i = balls.findIndex((b) => b.x >= over);
+      return i < 0 ? [] : [place(el("span", "", over === 0 ? "Start" : `${over} ov`), i)];
+    }));
   }
 
   // ---- Playing ----
@@ -289,7 +409,7 @@ export default function (component) {
     const before = Math.floor(pos);
     pos = Math.min(last, pos + seconds * BALLS_PER_SECOND * speed);
 
-    const stop = $("calls").checked && data.calls.find((c) => c.i > before && c.i <= pos && !(c.i in calls));
+    const stop = stage === "chase" && $("calls").checked && data.calls.find((c) => c.i > before && c.i <= pos && !(c.i in calls));
     if (stop) { pos = stop.i; pause(); render(); ask(stop); return; }
     if (pos >= last) pause();
     render();
@@ -297,7 +417,8 @@ export default function (component) {
   }
   function play() {
     if (asking) return;                       // answer (or skip) the question first
-    if (pos >= last) { pos = 0; calls = {}; }
+    if (stage === "first" && pos >= last) { positions.chase = 0; calls = {}; switchStage("chase"); }   // after the innings break
+    else if (pos >= last) { pos = 0; calls = {}; }
     highlighted = null;
     playing = true;
     lastTime = performance.now();
@@ -339,7 +460,7 @@ export default function (component) {
     const made = data.calls.filter((c) => calls[c.i] && calls[c.i] !== "skipped");
     $("call-card").hidden = made.length === 0;
     for (const c of made) {
-      const p = balls[c.i].p, model = p >= 0.5 ? "chasing" : "defending";
+      const p = chase[c.i].p, model = p >= 0.5 ? "chasing" : "defending";
       const mark = (pick) => `${data[pick].code} ${pick === winner ? "✓" : "✗"}`;
       const row = el("tr");
       row.append(el("td", "", `After ${c.over} overs`), el("td", "", mark(calls[c.i])),
@@ -350,7 +471,7 @@ export default function (component) {
 
   // ---- Share ----
   async function share() {
-    const i = Math.floor(pos);
+    const i = stage === "chase" ? Math.floor(pos) : 0;
     // Streamlit Cloud adds "/~/+" to the address inside the app; visitors need it without.
     const link = `${location.origin}${location.pathname.replace("/~/+", "")}?match=${data.id}&ball=${i}`;
     try {
@@ -372,8 +493,6 @@ export default function (component) {
   }
   $("bar-left").style.background = data.chasing.colour;
   $("runs-fill").style.background = data.chasing.colour;
-  root.style.setProperty("--chasing", data.chasing.colour);
-  root.style.setProperty("--defending", data.defending.colour);
   // Spectators sitting in rows on the stand, wearing the two teams' colours and some plain shirts.
   const shirts = [data.chasing.colour, data.defending.colour, "#C9D3CD", "#6E8177", data.chasing.colour, data.defending.colour, "#2E3D36"];
   const skins = ["#E0AC82", "#C68B63", "#8D5A3B", "#F0C8A0"];
@@ -390,21 +509,22 @@ export default function (component) {
   $("crowd").replaceChildren(...people);
   $("target").textContent = data.target;
   $("result-text").textContent = data.result;
-  $("scrubber").max = last;
-  // Marks under the timeline: wickets, key moments and every fifth over.
-  const place = (node, i) => { node.style.left = (i / last) * 100 + "%"; return node; };
-  $("marks").replaceChildren(
-    ...balls.flatMap((b, i) => (b.wicket ? [place(el("i", "wicket"), i)] : [])),
-    ...data.moments.filter((m) => !balls[m.i].wicket).map((m) => place(el("i", "key"), m.i)));
-  $("ticks").replaceChildren(...[0, 5, 10, 15, 20].flatMap((over) => {
-    const i = balls.findIndex((b) => b.x >= over);
-    return i < 0 ? [] : [place(el("span", "", over === 0 ? "Start" : `${over} ov`), i)];
-  }));
   $("chips").replaceChildren(...data.moments.map((m) => {
-    const chip = el("button", "chip " + m.tone, `${balls[m.i].ball} ${m.label} ${signed(m.change)}`);
+    const chip = el("button", "chip " + m.tone, `${chase[m.i].ball} ${m.label} ${signed(m.change)}`);
     on(chip, "click", () => goTo(m.i, m.i));
     return chip;
   }));
+
+  // ---- Innings tabs ----
+  if (first) {
+    root.querySelector('[data-stage="first"]').textContent = `1st innings · ${data.first.team.name}`;
+    root.querySelector('[data-stage="chase"]').textContent = `2nd innings · ${data.chasing.name}`;
+    for (const button of root.querySelectorAll("[data-stage]")) {
+      on(button, "click", () => { if (button.dataset.stage !== stage) switchStage(button.dataset.stage); });
+    }
+  } else {
+    $("stages").hidden = true;
+  }
 
   // ---- Controls ----
   on($("play"), "click", () => (playing ? pause() : play()));
@@ -464,6 +584,7 @@ export default function (component) {
   const resize = new ResizeObserver(() => { drawChart(); render(); });
   resize.observe($("chartbox"));
   drawChart();
+  applyStage();
   render();
   updateButtons();
 

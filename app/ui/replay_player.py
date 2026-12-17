@@ -7,6 +7,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from app.ui import art
 from app.ui.teams import team_code, team_colour
 
 HERE = Path(__file__).parent
@@ -17,6 +18,7 @@ HTML = """
 <div class="frame"><div class="player">
   <h3>Replay controls</h3>
   <div class="card">
+    <div class="stages" data-el="stages" role="group" aria-label="Innings"><button data-stage="first"></button><button data-stage="chase"></button></div>
     <div class="timeline">
       <div class="now"><b data-el="position"></b><span data-el="situation"></span></div>
       <div class="track"><input type="range" min="0" value="0" data-el="scrubber" aria-label="Jump to any ball">
@@ -105,6 +107,7 @@ HTML = """
       <circle data-el="ball" class="ball" cx="0" cy="0" r="7"/>
       <text data-el="scene-pop" class="pop" x="500" y="120" text-anchor="middle"></text>
     </svg>
+    <div class="overlay" data-el="overlay" hidden></div>
   </div>
 
   <h3>What just happened</h3>
@@ -112,16 +115,16 @@ HTML = """
     <div class="event" data-el="event"><b data-el="event-big"></b><span data-el="event-who"></span><em data-el="event-delta"></em></div>
     <div class="overbox"><span class="label" data-el="over-label"></span><div class="dots" data-el="dots"></div></div>
     <div class="progress">
-      <div class="prow"><span class="label">Runs scored</span><span data-el="runs-text"></span></div>
-      <div class="ptrack"><div data-el="runs-fill"></div></div>
+      <div class="prow" data-el="runs-row"><span class="label">Runs scored</span><span data-el="runs-text"></span></div>
+      <div class="ptrack" data-el="runs-track"><div data-el="runs-fill"></div></div>
       <div class="prow"><span class="label">Balls used</span><span data-el="balls-text"></span></div>
       <div class="ptrack"><div class="balls" data-el="balls-fill"></div></div>
-      <p class="hint">If the runs bar is ahead of the balls bar, the chasing team is on track.</p>
+      <p class="hint" data-el="prog-hint">If the runs bar is ahead of the balls bar, the chasing team is on track.</p>
     </div>
   </div>
 
-  <h3>Win probability</h3>
-  <div class="card">
+  <h3 data-el="win-h">Win probability</h3>
+  <div class="card" data-el="win-card">
     <div class="names">
       <div data-el="side-left"><b data-el="p-left"></b><span data-el="chasing"></span></div>
       <div data-el="side-right"><b data-el="p-right"></b><span data-el="defending"></span></div>
@@ -186,7 +189,7 @@ def describe_ball(ball) -> tuple[str, str]:
     return f"{ball.runs_total} run{'' if ball.runs_total == 1 else 's'}", "plain"
 
 
-def match_payload(curve, result, start=0, highlight=None, n_moments=5) -> dict:
+def match_payload(curve, result, start=0, highlight=None, n_moments=5, first_innings=None) -> dict:
     """Everything the browser needs for one match, as plain numbers and text."""
     first = curve.iloc[0]
     chasing = first["batting_team"]
@@ -227,11 +230,32 @@ def match_payload(curve, result, start=0, highlight=None, n_moments=5) -> dict:
         if len(reached):                       # short chases never get to the later questions
             calls.append({"i": int(reached[0]), "over": over})
 
-    side = lambda team: {"name": team, "code": team_code(team), "colour": team_colour(team)}
+    side = lambda team: {"name": team, "code": team_code(team), "colour": team_colour(team), "logo": art.team_logo(team_code(team))}
+
+    # The first innings is only played as an animation: the same fields, but no win chance.
+    first_block = None
+    if first_innings is not None:
+        first_team, rows = first_innings
+        plain = []
+        for b in rows.itertuples():
+            event, tone = describe_ball(b)
+            plain.append({
+                "ball": b.ball, "x": round(float(b.over_ball), 4), "p": 0.5,
+                "overs": f"{b.legal_balls // 6}.{b.legal_balls % 6}",
+                "who": "" if pd.isna(b.batter) else f"{b.bowler} to {b.batter}",
+                "bowler": "" if pd.isna(b.bowler) else str(b.bowler), "batter": "" if pd.isna(b.batter) else str(b.batter),
+                "ovn": int(b.over), "runs": int(b.runs_total), "legal": bool(b.is_legal),
+                "event": event, "tone": tone, "wicket": bool(b.is_wicket),
+                "score": int(b.runs_so_far), "wickets": int(b.wkts_so_far), "need": 0, "left": int(b.balls_left),
+                "crr": round(float(b.crr), 2), "rrr": 0.0, "over": False, "canAsk": False,
+            })
+        end = rows.iloc[-1]
+        first_block = {"team": side(first_team), "balls": plain, "final": f"{int(end['runs_so_far'])}/{int(end['wkts_so_far'])}"}
     return {
         "id": str(first["match_id"]), "chasing": side(chasing), "defending": side(defending),
         "target": int(first["target"]), "result": result, "chaseWon": bool(curve["p_chase"].iloc[-1] == 1),
         "start": int(start), "highlight": highlight, "balls": balls, "moments": moments, "calls": calls,
+        "first": first_block,
     }
 
 

@@ -71,7 +71,7 @@ def page_header(title, subtitle=None, how_to=None):
                 st.write(subtitle)
         if how_to:
             with right.container(key="how_to_box"):
-                with st.popover("How to use", icon=":material/help:", use_container_width=True):
+                with st.popover("How to use", icon=":material/help:", width="stretch"):
                     st.markdown("\n".join(f"{n}. {step}" for n, step in enumerate(how_to, start=1)))
 
 
