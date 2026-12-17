@@ -2,6 +2,7 @@
 # The Python half of the replay player. It packs one match into plain data, hands it to the
 # browser once, and listens for a single message: "open What-If at this ball".
 # The moving parts are in replay_player.js, the look is in replay_player.css.
+from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
@@ -9,6 +10,7 @@ import streamlit as st
 
 from app.ui import art
 from app.ui.teams import team_code, team_colour
+from src.paths import PROCESSED_DIR
 
 HERE = Path(__file__).parent
 CALL_OVERS = (6, 12, 17)      # where "Make your call" pauses the match
@@ -46,67 +48,34 @@ HTML = """
 
   <h3>Match animation</h3>
   <div class="card scene-card">
-    <svg class="scene" viewBox="0 0 800 300" role="img" aria-label="Animated view of the ball being bowled and played">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C1411"/><stop offset="1" stop-color="#1B2F25"/></linearGradient>
-        <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E7A52"/><stop offset="1" stop-color="#1B4D36"/></linearGradient>
-      </defs>
-      <rect width="800" height="300" fill="url(#sky)"/>
-      <g data-el="crowd"></g>
-      <rect x="0" y="92" width="800" height="22" fill="#10201A"/>
-      <rect x="0" y="114" width="800" height="186" fill="url(#grass)"/>
-      <rect x="110" y="214" width="640" height="18" rx="4" fill="#C9B57A" opacity=".85"/>
-      <path d="M52 124 Q36 215 56 295" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 7" opacity=".7"/>
-      <g stroke="#EBDDA8" stroke-width="4" stroke-linecap="round"><line x1="660" y1="222" x2="660" y2="176"/><line x1="670" y1="222" x2="670" y2="176"/><line x1="680" y1="222" x2="680" y2="176"/></g>
-      <g stroke="#EBDDA8" stroke-width="3" stroke-linecap="round"><line x1="657" y1="175" x2="666" y2="175"/><line x1="674" y1="175" x2="683" y2="175"/></g>
-
-      <g stroke="#EBDDA8" stroke-width="4" stroke-linecap="round"><line x1="205" y1="222" x2="205" y2="176"/><line x1="215" y1="222" x2="215" y2="176"/><line x1="225" y1="222" x2="225" y2="176"/></g>
-      <g stroke="#EBDDA8" stroke-width="3" stroke-linecap="round"><line x1="202" y1="175" x2="211" y2="175"/><line x1="219" y1="175" x2="228" y2="175"/></g>
-      <g transform="translate(262 222)"><g data-el="runner">
-        <g stroke="#F4F4F0" stroke-width="7" stroke-linecap="round"><line x1="-3" y1="-35" x2="-10" y2="0"/><line x1="3" y1="-35" x2="12" y2="0"/></g>
-        <rect x="-15" y="-31" width="9" height="30" rx="4" fill="#fff" opacity=".9"/><rect x="7" y="-31" width="9" height="30" rx="4" fill="#fff" opacity=".9"/>
-        <rect x="-11" y="-78" width="22" height="46" rx="9" class="jersey-c"/>
-        <circle cx="0" cy="-90" r="12" class="jersey-c"/><path d="M-12 -88 L-18 -85" stroke="#222" stroke-width="3" stroke-linecap="round"/>
-        <path d="M-10 -86 h-9" stroke="#ddd" stroke-width="3" stroke-linecap="round"/>
-        <g transform="translate(-4 -68) rotate(8)">
-          <line x1="0" y1="0" x2="0" y2="22" stroke="#E0AC82" stroke-width="7" stroke-linecap="round"/>
-          <rect x="-5" y="18" width="10" height="50" rx="3" fill="#D9B06A" stroke="#8A6A32" stroke-width="1.5"/></g>
-      </g></g>
-      <text class="role" x="262" y="276" text-anchor="middle">NON-STRIKER</text>
-
-      <g transform="translate(735 222)"><g class="keeper">
-        <path d="M-4 -4 L0 -30 L12 -30 L16 -4" fill="none" stroke="#F4F4F0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-        <rect x="-8" y="-52" width="22" height="26" rx="8" class="jersey-d"/><circle cx="2" cy="-60" r="9" fill="#E0AC82"/>
-        <path d="M-7 -62 a9 9 0 0 1 18 0z" class="jersey-d"/><circle cx="-12" cy="-40" r="5" fill="#F0F0F0"/></g></g>
-
-      <g transform="translate(140 222)"><g data-el="bowler-run">
-        <g stroke="#F4F4F0" stroke-width="7" stroke-linecap="round"><line x1="-3" y1="-35" x2="-12" y2="0"/><line x1="3" y1="-35" x2="12" y2="0"/></g>
-        <rect x="-11" y="-78" width="22" height="46" rx="9" class="jersey-d"/>
-        <circle cx="0" cy="-90" r="11" fill="#E0AC82"/><path d="M-11 -92 a11 11 0 0 1 22 0z" class="jersey-d"/><rect x="2" y="-93" width="14" height="4" rx="2" class="jersey-d"/>
-        <g transform="translate(0 -70)"><g data-el="bowl-arm" class="rot">
-          <line x1="0" y1="0" x2="0" y2="36" stroke="#E0AC82" stroke-width="7" stroke-linecap="round"/><circle cx="0" cy="38" r="5" fill="#E0AC82"/></g></g>
-      </g></g>
-
-      <g transform="translate(610 222)"><g data-el="batter-run"><g data-el="batter-body" class="rot">
-        <g stroke="#F4F4F0" stroke-width="7" stroke-linecap="round"><line x1="-3" y1="-35" x2="-10" y2="0"/><line x1="3" y1="-35" x2="12" y2="0"/></g>
-        <rect x="-15" y="-31" width="9" height="30" rx="4" fill="#fff" opacity=".9"/><rect x="7" y="-31" width="9" height="30" rx="4" fill="#fff" opacity=".9"/>
-        <rect x="-11" y="-78" width="22" height="46" rx="9" class="jersey-c"/>
-        <circle cx="0" cy="-90" r="12" class="jersey-c"/><path d="M-12 -88 L-18 -85" stroke="#222" stroke-width="3" stroke-linecap="round"/>
-        <path d="M-10 -86 h-9" stroke="#ddd" stroke-width="3" stroke-linecap="round"/>
-        <g transform="translate(-4 -68)"><g data-el="bat-swing" class="rot">
-          <line x1="0" y1="0" x2="0" y2="22" stroke="#E0AC82" stroke-width="7" stroke-linecap="round"/>
-          <rect x="-5" y="18" width="10" height="50" rx="3" fill="#D9B06A" stroke="#8A6A32" stroke-width="1.5"/></g></g>
-      </g></g></g>
-
-      <text data-el="name-bowler" class="who" x="140" y="258" text-anchor="middle"></text>
-      <text class="role" x="140" y="276" text-anchor="middle">BOWLER</text>
-      <text data-el="name-batter" class="who" x="610" y="258" text-anchor="middle"></text>
-      <text class="role" x="610" y="276" text-anchor="middle">BATTER</text>
-
-      <circle data-el="burst" class="burst" cx="586" cy="160" r="14"/>
-      <circle data-el="ball" class="ball" cx="0" cy="0" r="7"/>
-      <text data-el="scene-pop" class="pop" x="500" y="120" text-anchor="middle"></text>
-    </svg>
+    <div class="bc">
+      <!-- The stadium, the ground and the players are drawn by replay_player.js (buildScene). -->
+      <svg class="scene" data-el="scene" viewBox="0 0 960 420" role="img" aria-label="Animated view of each ball being bowled and played"></svg>
+      <div class="hud" aria-live="polite">
+        <div class="sb" data-el="sb">
+          <span class="sb-badge" data-el="sb-badge"></span>
+          <div class="sb-main"><div class="sb-line"><b data-el="sb-code"></b><strong data-el="sb-score"></strong><span data-el="sb-overs"></span></div>
+            <div class="sb-sub" data-el="sb-sub"></div></div>
+        </div>
+        <div class="live-pill" data-el="live"><i></i>LIVE MATCH</div>
+        <div class="wp" data-el="wp">
+          <div class="wp-top"><span><b data-el="wp-left-code"></b> <em data-el="wp-left"></em></span>
+            <span><em data-el="wp-right"></em> <b data-el="wp-right-code"></b></span></div>
+          <div class="wp-bar"><div data-el="wp-fill"></div></div>
+          <small class="wp-label">Win probability</small>
+        </div>
+        <div class="wp innings-tag" data-el="innings-tag"><small>First innings</small><b>Setting the target</b></div>
+      </div>
+      <div class="toast" data-el="toast"><b data-el="toast-big"></b><span data-el="toast-text"></span></div>
+      <div class="flash" data-el="flash"></div>
+    </div>
+    <div class="plates">
+      <div class="plate"><span class="plate-logo" data-el="bowl-logo"></span>
+        <div><b data-el="name-bowler"></b><small>Bowler</small></div></div>
+      <div class="plate-split" aria-hidden="true"></div>
+      <div class="plate right"><div><b data-el="name-batter"></b><small>Batter</small></div>
+        <span class="plate-logo" data-el="bat-logo"></span></div>
+    </div>
     <div class="overlay" data-el="overlay" hidden></div>
   </div>
 
@@ -174,6 +143,39 @@ _component = st.components.v2.component(
 )
 
 
+# ---- Extra facts for the animation only: runs off the bat, wides and how a wicket fell ----
+# They come from chat_balls.parquet, which lists every delivery in the order it was bowled.
+# If anything is missing or does not line up, the animation simply uses the plain ball data.
+@lru_cache(maxsize=1)
+def _delivery_table():
+    try:
+        return pd.read_parquet(PROCESSED_DIR / "chat_balls.parquet",
+                               columns=["match_id", "innings", "batter", "runs_total", "runs_batter",
+                                        "is_wide", "wicket_kind", "player_out"])
+    except Exception:
+        return None
+
+
+def _delivery_details(match_id, innings, batters) -> list:
+    """One dict per delivery of this innings, or [] when the table does not match `batters`."""
+    table = _delivery_table()
+    if table is None:
+        return []
+    rows = table[(table["match_id"] == str(match_id)) & (table["innings"] == innings)]
+    if len(rows) != len(batters) or list(rows["batter"]) != list(batters):
+        return []
+    text = lambda value: "" if pd.isna(value) else str(value)
+    return [{"bat": int(r.runs_batter), "wide": bool(r.is_wide), "how": text(r.wicket_kind), "out": text(r.player_out)}
+            for r in rows.itertuples()]
+
+
+def _with_details(ball, details, k):
+    """Add the animation facts for delivery number k (counted from 0) to one ball of the payload."""
+    found = details[k] if 0 <= k < len(details) else None
+    ball.update(found or {"bat": ball["runs"] if ball["legal"] else 0, "wide": False, "how": "", "out": ""})
+    return ball
+
+
 def describe_ball(ball) -> tuple[str, str]:
     """What happened in a word or two, and whether it was good or bad for the chase."""
     if pd.isna(ball.batter):
@@ -195,10 +197,12 @@ def match_payload(curve, result, start=0, highlight=None, n_moments=5, first_inn
     chasing = first["batting_team"]
     defending = first["team2"] if chasing == first["team1"] else first["team1"]
 
+    played_rows = curve[curve["delivery_idx"] >= 0] if "delivery_idx" in curve else curve.iloc[0:0]
+    chase_details = _delivery_details(first["match_id"], 2, played_rows["batter"].tolist())
     balls = []
     for b in curve.itertuples():
         event, tone = describe_ball(b)
-        balls.append({
+        balls.append(_with_details({
             "ball": b.ball, "x": round(b.over_ball, 4), "p": round(float(b.p_chase), 4),
             "overs": f"{b.legal_balls // 6}.{b.legal_balls % 6}",
             "who": "" if pd.isna(b.batter) else f"{b.bowler} to {b.batter}",
@@ -211,7 +215,7 @@ def match_payload(curve, result, start=0, highlight=None, n_moments=5, first_inn
             "over": b.stage == "end",
             # What-If needs a live situation with at least one proper ball bowled.
             "canAsk": b.stage == "live" and b.legal_balls > 0,
-        })
+        }, chase_details, int(getattr(b, "delivery_idx", -1))))
 
     # Key moments: the balls that moved the chance most, shown in match order.
     played = curve[curve["batter"].notna()]
@@ -236,10 +240,11 @@ def match_payload(curve, result, start=0, highlight=None, n_moments=5, first_inn
     first_block = None
     if first_innings is not None:
         first_team, rows = first_innings
+        first_details = _delivery_details(first["match_id"], 1, rows["batter"].iloc[1:].tolist())
         plain = []
-        for b in rows.itertuples():
+        for k, b in enumerate(rows.itertuples()):
             event, tone = describe_ball(b)
-            plain.append({
+            plain.append(_with_details({
                 "ball": b.ball, "x": round(float(b.over_ball), 4), "p": 0.5,
                 "overs": f"{b.legal_balls // 6}.{b.legal_balls % 6}",
                 "who": "" if pd.isna(b.batter) else f"{b.bowler} to {b.batter}",
@@ -248,7 +253,7 @@ def match_payload(curve, result, start=0, highlight=None, n_moments=5, first_inn
                 "event": event, "tone": tone, "wicket": bool(b.is_wicket),
                 "score": int(b.runs_so_far), "wickets": int(b.wkts_so_far), "need": 0, "left": int(b.balls_left),
                 "crr": round(float(b.crr), 2), "rrr": 0.0, "over": False, "canAsk": False,
-            })
+            }, first_details, k - 1))
         end = rows.iloc[-1]
         first_block = {"team": side(first_team), "balls": plain, "final": f"{int(end['runs_so_far'])}/{int(end['wkts_so_far'])}"}
     return {
