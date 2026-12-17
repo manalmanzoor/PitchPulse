@@ -9,7 +9,8 @@ PAGES = ["views/0_Home.py", "views/1_Match_Replay.py", "views/2_What_If.py", "vi
 
 
 def open_app(intro_seen=True):
-    app = AppTest.from_file(str(ROOT / "app" / "Home.py"), default_timeout=60)
+    # The first page opened also loads the model and the data, which can take over a minute on a busy computer.
+    app = AppTest.from_file(str(ROOT / "app" / "Home.py"), default_timeout=180)
     if intro_seen:
         app.session_state["intro_seen"] = True
     return app.run()
@@ -146,3 +147,11 @@ def test_turning_points_filter():
     page.selectbox[1].set_value("Lahore Qalandars").run()
     assert not page.exception
     assert page.dataframe[0].value["Match"].str.contains("Lahore Qalandars").all()
+
+
+def test_stylesheet_has_nothing_that_looks_like_a_tag():
+    # Streamlit cleans st.html and drops a whole style block whose text contains "<" before a letter,
+    # which would silently remove every style in the app.
+    import re
+    css = (ROOT / "app" / "ui" / "theme.css").read_text(encoding="utf-8")
+    assert not re.search(r"<[/\w]", css)

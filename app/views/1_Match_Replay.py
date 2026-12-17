@@ -27,29 +27,42 @@ page_header("Match Replay", "Relive a chase and watch each team's chance of winn
 ])
 
 def match_story(match_id):
-    """A button that writes a short report of this match. Each story is written once per visit."""
+    """A button that writes a short report of this match, and a card to read it in.
+    Each story is written once per visit. Closing the card keeps it, so showing it again costs nothing."""
     stories = st.session_state.setdefault("stories", {})
-    if match_id not in stories:
-        if not st.button("Write match story", icon=":material/edit_note:"):
+    shown = st.session_state.setdefault("stories_open", set())
+    if match_id not in shown:
+        label = "Show match story" if match_id in stories else "Write match story"
+        if not st.button(label, icon=":material/edit_note:", key="story_open"):
             return
-        if not llm.is_ready():
-            st.info("The match story needs the chat assistant's free Groq key. See README → Chat Assistant setup.")
-            return
-        if agent.questions_used(st.session_state) >= agent.MAX_QUESTIONS:
-            st.info("Demo limit reached — refresh later.")
-            return
-        with st.spinner("Writing the story from the turning points…"):
-            story = write_story(match_id)
-        if story.tokens_used:            # stories share the visitor's question allowance
-            st.session_state["chat_used"] = agent.questions_used(st.session_state) + 1
-        if not story.ok:
-            st.warning(story.text)
-            return
-        stories[match_id] = story
+        if match_id not in stories:
+            if not llm.is_ready():
+                st.info("The match story needs the chat assistant's free Groq key. See README → Chat Assistant setup.")
+                return
+            if agent.questions_used(st.session_state) >= agent.MAX_QUESTIONS:
+                st.info("Demo limit reached — refresh later.")
+                return
+            with st.spinner("Writing the story from the turning points…"):
+                story = write_story(match_id)
+            if story.tokens_used:            # stories share the visitor's question allowance
+                st.session_state["chat_used"] = agent.questions_used(st.session_state) + 1
+            if not story.ok:
+                st.warning(story.text)
+                return
+            stories[match_id] = story
+        shown.add(match_id)
+        st.rerun()                           # draw the card in place of the button
+
     story = stories[match_id]
-    paragraphs = "".join(f"<p>{escape(p)}</p>" for p in story.text.split("\n") if p.strip())
-    st.html(f'<div class="pp-card pp-story">{paragraphs}<small>Based on: '
-            f'{escape("; ".join(story.based_on))}</small></div>')
+    with st.container(key="story_card"):
+        with st.container(horizontal=True, vertical_alignment="center"):
+            st.html('<div class="pp-story-title">Match story</div>')
+            if st.button("Close", icon=":material/close:", key="story_close", type="tertiary"):
+                shown.discard(match_id)
+                st.rerun()
+        paragraphs = "".join(f"<p>{escape(p)}</p>" for p in story.text.split("\n") if p.strip())
+        st.html(f'<div class="pp-story">{paragraphs}<small>Based on: '
+                f'{escape("; ".join(story.based_on))}</small></div>')
 
 
 # --- A shared link (?match=...&ball=...) decides where we start ---

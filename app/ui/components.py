@@ -37,6 +37,7 @@ def load_styles():
         "--stadium": stadium,
         "--hero": art.photo("hero") or stadium,
         "--sidebar-art": art.photo("sidebar") or art.as_url(art.minar()),
+        "--crowd": art.as_url(art.crowd()),
     }
     variables = " ".join(f'{name}: url("{address}");' for name, address in pictures.items())
     st.html(f"<style>{_stylesheet(css_file.stat().st_mtime)}\n:root {{ {variables} }}</style>")
@@ -146,30 +147,41 @@ def panel(key):
     return st.container(key=f"panel_{key}")
 
 
-def hero(tagline, text, page, button):
-    """The big banner on Home, with one button that opens `page`."""
+def hero(tagline, text, page, button, play=False):
+    """The big banner on Home, with one button that opens `page`.
+
+    The picture is a stage of layers: the photo, a floodlight glow, camera flashes and a crowd in front.
+    With play=True the photo rises out of the crowd and the text slides in (all CSS, see theme.css)."""
+    flashes = "".join(f'<i style="left:{x}%;top:{y}%;animation-delay:{d}s;animation-duration:{t}s"></i>'
+                      for x, y, d, t in [(46, 74, 2.2, 6.5), (63, 82, 3.4, 7.3), (78, 71, 2.9, 5.9), (90, 86, 4.6, 8.1),
+                                         (55, 90, 5.3, 6.9), (70, 92, 3.9, 9.2), (84, 78, 6.1, 7.7), (96, 73, 2.6, 8.6)])
     with st.container(key="hero"):
-        st.html(f"""<div class="pp-hero"><h1>Pitch<span>Pulse</span></h1>
+        st.html(f"""<div class="pp-stage{' play' if play else ''}" aria-hidden="true">
+            <div class="photo"></div><div class="lights"></div>
+            <div class="flashes">{flashes}</div><div class="crowd"></div></div>""")
+        st.html(f"""<div class="pp-hero{' play' if play else ''}"><h1>Pitch<span>Pulse</span></h1>
             <h2>{escape(tagline)}</h2><p>{escape(text)}</p></div>""")
         st.page_link(page, label=button, icon=":material/arrow_forward:")
 
 
-def metric_card(icon, label, value, tip=None):
-    st.html(f"""<div class="pp-card pp-metric"><div class="icon"><img src="{art.as_url(art.icon(icon))}" alt=""></div><div>
+def metric_card(icon, label, value, tip=None, count=None, play=False, delay=0.0):
+    """A small card with one number. With `count` (a whole number) the number counts up when `play` is on;
+    the text after it (like "%") is taken from `value`."""
+    if count is None:
+        shown = escape(str(value))
+    else:
+        suffix = str(value).replace(str(count), "", 1).replace('"', "")
+        # The counting is drawn by CSS; the plain number is there for screen readers and copying.
+        shown = (f'<span class="pp-count" style="--to:{int(count)};--suffix:\'{escape(suffix)}\'" aria-hidden="true">'
+                 f'</span><span class="pp-sr">{escape(str(value))}</span>')
+    style = f' style="--delay:{delay}s"' if play else ""
+    st.html(f"""<div class="pp-card pp-metric{' play' if play else ''}"{style}><div class="icon"><img src="{art.as_url(art.icon(icon))}" alt=""></div><div>
         <div class="label">{escape(label)}{info_tip(tip) if tip else ''}</div>
-        <div class="value">{escape(str(value))}</div></div></div>""")
+        <div class="value">{shown}</div></div></div>""")
 
 
-def explore_card(key, picture, text, page, title):
-    """A picture card that opens a page when clicked anywhere. `picture` is an image address."""
-    with st.container(key=f"explore_{key}"):
-        st.html(f'<div class="pp-explore"><img src="{picture}" alt=""></div>')
-        st.page_link(page, label=title, icon=":material/arrow_forward:")
-        st.html(f'<p class="pp-explore-text">{escape(text)}</p>')
-
-
-def numbered_steps(steps):
-    """steps = list of (bold title, text)."""
-    items = "".join(f"<li><i>{n}</i><div><b>{escape(title)}</b> {escape(text)}</div></li>"
-                    for n, (title, text) in enumerate(steps, start=1))
-    st.html(f'<ol class="pp-card pp-steps">{items}</ol>')
+def icon_steps(steps):
+    """steps = list of (icon name, title, short text), drawn as numbered stops on one line."""
+    items = "".join(f"""<li><i>{n:02d}</i><img src="{art.as_url(art.icon(icon))}" alt="">
+        <b>{escape(title)}</b><span>{escape(text)}</span></li>""" for n, (icon, title, text) in enumerate(steps, 1))
+    st.html(f'<ol class="pp-icon-steps">{items}</ol>')

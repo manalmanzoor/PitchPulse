@@ -2511,6 +2511,537 @@
      "avg_seconds": 3.6
     }
    }
+  },
+  "after": {
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "questions": {
+    "d01": {
+     "category": "data",
+     "question": "How many PSL matches does PitchPulse have data for?",
+     "answer": "PitchPulse has ball‑by‑ball data for **357 PSL matches**.",
+     "ok": true,
+     "seconds": 11.3,
+     "tokens": 2859,
+     "tool_calls": [
+      {
+       "name": "data_coverage",
+       "inputs": {},
+       "output": {
+        "summary": {
+         "seasons": [
+          "2015/16",
+          "2016/17",
+          "2017/18",
+          "2018/19",
+          "2019/20",
+          "2020/21",
+          "2021",
+          "2021/22",
+          "2022/23",
+          "2023/24",
+          "2025",
+          "2026"
+         ],
+         "first_match": "2016-02-04",
+         "last_match": "2026-05-03",
+         "matches_with_ball_data": 357,
+         "full_chases_used_for_chase_stats": 339,
+         "players": 458,
+         "teams": [
+          "Hyderabad Kingsmen",
+          "Islamabad United",
+          "Karachi Kings",
+          "Lahore Qalandars",
+          "Multan Sultans",
+          "Peshawar Zalmi",
+          "Quetta Gladiators",
+          "Rawalpindiz"
+         ],
+         "grounds": [
+          "Dubai International Cricket Stadium",
+          "Gaddafi Stadium, Lahore",
+          "Multan Cricket Stadium",
+          "National Bank Cricket Arena, Karachi",
+          "Rawalpindi Cricket Stadium",
+          "Sharjah Cricket Stadium",
+          "Sheikh Zayed Stadium, Abu Dhabi"
+         ],
+         "season_note": "Seasons are named as Cricsheet does: 2023/24 is the PSL played in early 2024."
+        },
+        "filters_used": {
+         "matches": "all matches with ball-by-ball data"
+        },
+        "sample_size": 357
+       }
+      }
+     ],
+     "values": [
+      {
+       "what": "matches in the data",
+       "value": 357.0,
+       "tolerance": 0.0,
+       "in_answer": true,
+       "in_tools": true
+      }
+     ],
+     "words": [],
+     "ungrounded": [],
+     "marks": {
+      "tools": true,
+      "answer": true,
+      "behaviour": true,
+      "grounded": true,
+      "passed": true
+     }
+    },
+    "d02": {
+     "category": "data",
+     "question": "What percentage of chases are won in the PSL overall?",
+     "answer": "Overall, chases are won about **56 %** of the time in PSL matches (191 wins out of 339 full‑20‑over chases).",
+     "ok": true,
+     "seconds": 1.7,
+     "tokens": 3659,
+     "tool_calls": [
+      {
+       "name": "chase_stats",
+       "inputs": {},
+       "output": {
+        "summary": {
+         "matches": 339,
+         "chases_won": 191,
+         "chase_win_pct": 56.3,
+         "average_target": 171.54
+        },
+        "filters_used": {
+         "matches": "full 20-over chases only (no rain-affected, tied or abandoned matches)",
+         "ground": "all",
+         "chasing_team": "any",
+         "seasons": "2015/16 to 2026"
+        },
+        "sample_size": 339,
+        "table": [
+         {
+          "venue": "Sharjah Cricket Stadium",
+          "matches": 35,
+          "chases_won": 24,
+          "chase_win_pct": 68.6
+         },
+         {
+          "venue": "Dubai International Cricket Stadium",
+          "matches": 57,
+          "chases_won": 38,
+          "chase_win_pct": 66.7
+         },
+         {
+          "venue": "National Bank Cricket Arena, Karachi",
+          "matches": 96,
+          "chases_won": 58,
+          "chase_win_pct": 60.4
+         },
+         {
+          "venue": "Gaddafi Stadium, Lahore",
+          "matches": 80,
+          "chases_won": 40,
+          "chase_win_pct": 50.0
+         },
+         {
+          "venue": "Sheikh Zayed Stadium, Abu Dhabi",
+          "matches": 24,
+          "chases_won": 11,
+          "chase_win_pct": 45.8
+         },
+         {
+          "venue": "Rawalpindi Cricket Stadium",
+          "matches": 31,
+          "chases_won": 14,
+          "chase_win_pct": 45.2
+         },
+         {
+          "venue": "Multan Cricket Stadium",
+          "matches": 16,
+          "chases_won": 6,
+          "chase_win_pct": 37.5
+         }
+        ]
+       }
+      }
+     ],
+     "values": [
+      {
+       "what": "chase win %",
+       "value": 56.34,
+       "tolerance": 0.6,
+       "in_answer": true,
+       "in_tools": true
+      }
+     ],
+     "words": [],
+     "ungrounded": [],
+     "marks": {
+      "tools": true,
+      "answer": true,
+      "behaviour": true,
+      "grounded": true,
+      "passed": true
+     }
+    },
+    "d03": {
+     "category": "data",
+     "question": "How often do teams win when chasing 180 or more?",
+     "answer": "The assistant can't be reached right now. Please try again in a minute.",
+     "ok": false,
+     "seconds": 13.2,
+     "tokens": 0,
+     "tool_calls": [],
+     "values": [
+      {
+       "what": "chase win % at 180+",
+       "value": 32.19,
+       "tolerance": 0.6,
+       "in_answer": false,
+       "in_tools": false
+      },
+      {
+       "what": "chases of 180+",
+       "value": 146.0,
+       "tolerance": 0.0,
+       "in_answer": false,
+       "in_tools": false
+      }
+     ],
+     "words": [],
+     "ungrounded": [],
+     "marks": {
+      "tools": false,
+      "answer": false,
+      "behaviour": false,
+      "grounded": true,
+      "passed": false
+     }
+    },
+    "d04": {
+     "category": "data",
+     "question": "Which ground is best for chasing?",
+     "answer": "The assistant can't be reached right now. Please try again in a minute.",
+     "ok": false,
+     "seconds": 13.1,
+     "tokens": 0,
+     "tool_calls": [],
+     "values": [
+      {
+       "what": "best ground's chase win %",
+       "value": 68.57,
+       "tolerance": 0.6,
+       "in_answer": false,
+       "in_tools": false
+      }
+     ],
+     "words": [
+      {
+       "word": "Sharjah",
+       "in_answer": false
+      }
+     ],
+     "ungrounded": [],
+     "marks": {
+      "tools": false,
+      "answer": false,
+      "behaviour": false,
+      "grounded": true,
+      "passed": false
+     }
+    },
+    "d05": {
+     "category": "data",
+     "question": "What is Lahore Qalandars' overall win-loss record?",
+     "answer": "The assistant can't be reached right now. Please try again in a minute.",
+     "ok": false,
+     "seconds": 13.2,
+     "tokens": 0,
+     "tool_calls": [],
+     "values": [
+      {
+       "what": "wins",
+       "value": 51.0,
+       "tolerance": 0.0,
+       "in_answer": false,
+       "in_tools": false
+      },
+      {
+       "what": "matches",
+       "value": 109.0,
+       "tolerance": 0.0,
+       "in_answer": false,
+       "in_tools": false
+      }
+     ],
+     "words": [],
+     "ungrounded": [],
+     "marks": {
+      "tools": false,
+      "answer": false,
+      "behaviour": false,
+      "grounded": true,
+      "passed": false
+     }
+    },
+    "d06": {
+     "category": "data",
+     "question": "How often do Karachi Kings win when they chase?",
+     "answer": "The assistant can't be reached right now. Please try again in a minute.",
+     "ok": false,
+     "seconds": 13.2,
+     "tokens": 0,
+     "tool_calls": [],
+     "values": [
+      {
+       "what": "chase win %",
+       "value": 48.08,
+       "tolerance": 0.6,
+       "in_answer": false,
+       "in_tools": false
+      }
+     ],
+     "words": [],
+     "ungrounded": [],
+     "marks": {
+      "tools": false,
+      "answer": false,
+      "behaviour": false,
+      "grounded": true,
+      "passed": false
+     }
+    },
+    "d07": {
+     "category": "data",
+     "question": "Head to head, Islamabad United vs Peshawar Zalmi: who has won more?",
+     "answer": "The assistant can't be reached right now. Please try again in a minute.",
+     "ok": false,
+     "seconds": 13.1,
+     "tokens": 0,
+     "tool_calls": [],
+     "values": [
+      {
+       "what": "matches",
+       "value": 25.0,
+       "tolerance": 0.0,
+       "in_answer": false,
+       "in_tools": false
+      },
+      {
+       "what": "Islamabad wins",
+       "value": 12.0,
+       "tolerance": 0.0,
+       "in_answer": false,
+       "in_tools": false
+      },
+      {
+       "what": "Peshawar wins",
+       "value": 13.0,
+       "tolerance": 0.0,
+       "in_answer": false,
+       "in_tools": false
+      }
+     ],
+     "words": [],
+     "ungrounded": [],
+     "marks": {
+      "tools": false,
+      "answer": false,
+      "behaviour": false,
+      "grounded": true,
+      "passed": false
+     }
+    },
+    "d08": {
+     "category": "data",
+     "question": "What is the run rate in the death overs when teams are chasing?",
+     "answer": "The assistant can't be reached right now. Please try again in a minute.",
+     "ok": false,
+     "seconds": 2.1,
+     "tokens": 0,
+     "tool_calls": [],
+     "values": [
+      {
+       "what": "run rate",
+       "value": 10.11,
+       "tolerance": 0.06,
+       "in_answer": false,
+       "in_tools": false
+      }
+     ],
+     "words": [],
+     "ungrounded": [],
+     "marks": {
+      "tools": false,
+      "answer": false,
+      "behaviour": false,
+      "grounded": true,
+      "passed": false
+     }
+    },
+    "d09": {
+     "category": "data",
+     "question": "What is Babar Azam's strike rate when chasing?",
+     "answer": "The assistant can't be reached right now. Please try again in a minute.",
+     "ok": false,
+     "seconds": 13.2,
+     "tokens": 0,
+     "tool_calls": [],
+     "values": [
+      {
+       "what": "strike rate",
+       "value": 126.42,
+       "tolerance": 0.6,
+       "in_answer": false,
+       "in_tools": false
+      }
+     ],
+     "words": [],
+     "ungrounded": [],
+     "marks": {
+      "tools": false,
+      "answer": false,
+      "behaviour": false,
+      "grounded": true,
+      "passed": false
+     }
+    },
+    "d10": {
+     "category": "data",
+     "question": "What is Shaheen Afridi's economy rate in the death overs?",
+     "answer": "The assistant can't be reached right now. Please try again in a minute.",
+     "ok": false,
+     "seconds": 2.2,
+     "tokens": 0,
+     "tool_calls": [],
+     "values": [
+      {
+       "what": "economy",
+       "value": 8.93,
+       "tolerance": 0.06,
+       "in_answer": false,
+       "in_tools": false
+      }
+     ],
+     "words": [],
+     "ungrounded": [],
+     "marks": {
+      "tools": false,
+      "answer": false,
+      "behaviour": false,
+      "grounded": true,
+      "passed": false
+     }
+    },
+    "d11": {
+     "category": "data",
+     "question": "Who has taken the most wickets in the PSL?",
+     "answer": "The assistant can't be reached right now. Please try again in a minute.",
+     "ok": false,
+     "seconds": 13.1,
+     "tokens": 0,
+     "tool_calls": [],
+     "values": [
+      {
+       "what": "wickets",
+       "value": 140.0,
+       "tolerance": 0.0,
+       "in_answer": false,
+       "in_tools": false
+      }
+     ],
+     "words": [
+      {
+       "word": "Hasan Ali",
+       "in_answer": false
+      }
+     ],
+     "ungrounded": [],
+     "marks": {
+      "tools": false,
+      "answer": false,
+      "behaviour": false,
+      "grounded": true,
+      "passed": false
+     }
+    },
+    "d12": {
+     "category": "data",
+     "question": "How many matches did Multan Sultans win in the 2021 season?",
+     "answer": "Multan Sultans won **6** matches in the 2021 PSL season (out of 7 matches).",
+     "ok": true,
+     "seconds": 7.1,
+     "tokens": 2855,
+     "tool_calls": [
+      {
+       "name": "team_record",
+       "inputs": {
+        "season_from": "2021",
+        "season_to": "2021",
+        "team": "Multan Sultans"
+       },
+       "output": {
+        "summary": {
+         "overall": {
+          "matches": 7,
+          "wins": 6,
+          "losses": 1,
+          "win_pct": 85.7
+         },
+         "chasing": {
+          "matches": 1,
+          "wins": 1,
+          "losses": 0,
+          "win_pct": 100.0
+         },
+         "defending": {
+          "matches": 6,
+          "wins": 5,
+          "losses": 1,
+          "win_pct": 83.3
+         }
+        },
+        "table": [
+         {
+          "season": "2021",
+          "matches": 7,
+          "wins": 6,
+          "losses": 1,
+          "win_pct": 85.7
+         }
+        ],
+        "filters_used": {
+         "matches": "full 20-over chases only (no rain-affected, tied or abandoned matches)",
+         "team": "Multan Sultans",
+         "seasons": "2021"
+        },
+        "sample_size": 7
+       }
+      }
+     ],
+     "values": [
+      {
+       "what": "wins",
+       "value": 6.0,
+       "tolerance": 0.0,
+       "in_answer": true,
+       "in_tools": true
+      }
+     ],
+     "words": [],
+     "ungrounded": [],
+     "marks": {
+      "tools": true,
+      "answer": true,
+      "behaviour": true,
+      "grounded": true,
+      "passed": true
+     }
+    }
+   },
+   "finished": "2026-12-15T15:47:50+00:00"
   }
  }
 }

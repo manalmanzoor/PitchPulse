@@ -104,56 +104,42 @@ def minar() -> str:
 
 # --- Small pictures for the Explore cards (all 320 x 150) -----------------------------
 
-def _card(body) -> str:
-    return _svg(320, 150, f"""<defs>{_GLOW}<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1F5F45"/><stop offset="1" stop-color="#0E1613"/></linearGradient></defs>
-      <rect width="320" height="150" fill="url(#bg)"/>{body}""")
-
-
-def card_replay() -> str:
-    return _card("""<ellipse cx="160" cy="120" rx="190" ry="60" fill="#4FB286" opacity=".25"/>
-      <ellipse cx="160" cy="120" rx="130" ry="38" fill="none" stroke="#E9EFEB" stroke-opacity=".3" stroke-width="2"/>
-      <circle cx="160" cy="75" r="34" fill="#0A0E0D" fill-opacity=".65" stroke="#4FB286" stroke-width="3"/>
-      <path d="M150 58 L178 75 L150 92 Z" fill="#E9EFEB"/>""")
-
-
-def card_what_if() -> str:
-    # One situation, three possible futures.
-    return _card("""<g fill="none" stroke-width="4" stroke-linecap="round">
-        <path d="M40 78 H130" stroke="#E9EFEB"/><path d="M130 78 Q190 78 270 32" stroke="#4FB286"/>
-        <path d="M130 78 H270" stroke="#E3BC54" stroke-dasharray="3 10"/>
-        <path d="M130 78 Q190 78 270 124" stroke="#E07070"/></g>
-      <circle cx="130" cy="78" r="17" fill="#0A0E0D" stroke="#E9EFEB" stroke-width="3"/>
-      <text x="130" y="85" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="20" fill="#E9EFEB">?</text>
-      <circle cx="276" cy="30" r="7" fill="#4FB286"/><circle cx="276" cy="78" r="7" fill="#E3BC54"/>
-      <circle cx="276" cy="126" r="7" fill="#E07070"/>""")
-
-
-def card_turning_points() -> str:
-    return _card("""<path d="M0 75 H320" stroke="#E9EFEB" stroke-opacity=".25" stroke-width="2" stroke-dasharray="6 8"/>
-      <path d="M20 52 L60 60 L95 44 L130 66 L165 112 L195 104 L225 118 L250 34 L300 26" fill="none"
-        stroke="#E3BC54" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-      <circle cx="250" cy="34" r="15" fill="none" stroke="#E9EFEB" stroke-width="3"/>
-      <circle cx="165" cy="112" r="7" fill="#E07070"/>""")
-
-
-def card_grounds() -> str:
-    bars = "".join(f'<rect x="{78 + i * 36}" y="{118 - h}" width="22" height="{h}" rx="4" fill="#4FB286" '
-                   f'opacity="{0.95 - i * 0.14:.2f}"/>' for i, h in enumerate((74, 62, 50, 38, 26)))
-    return _card(f"""<g transform="translate(40 34) scale(.45)"><circle r="120" fill="url(#glow)"/></g>
-      <g transform="translate(284 34) scale(.45)"><circle r="120" fill="url(#glow)"/></g>
-      <path d="M20 122 Q160 104 300 122 L286 146 Q160 130 34 146 Z" fill="#0A0E0D" opacity=".6"/>{bars}""")
-
-
-# --- Line icons for the number cards (24 x 24) ----------------------------------------
-
 _ICONS = {
     "matches": '<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>',
     "loss": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     "winner": '<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 15v4M8 20h8"/>',
+    # "How it works" on Home: the stumps (match data), a brain (the model), a rising chart (win chance).
+    "stumps": '<path d="M7 6v14M12 6v14M17 6v14M6 5h5M13 5h5M3 21h18"/>',
+    "brain": '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V6a2 2 0 0 0-3-2z'
+             'M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/><path d="M12 9h-2M12 14h-3M12 9h2M12 14h3"/>',
+    "growth": '<path d="M4 20V15M9 20v-7M14 20v-5M19 20V9M3 12l6-5 4 3 7-6M16 4h4v4"/>',
 }
 
 
 def icon(name) -> str:
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#7CCBA6" '
             f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{_ICONS[name]}</svg>')
+
+
+def crowd() -> str:
+    """Rows of supporters seen from behind, dark against the floodlights. On Home they sit in front of the
+    hero photo, so the player seems to rise out of the crowd. Drawn from a fixed seed: the same every time."""
+    import random
+    rng = random.Random(7)
+    rows = [  # (how far down, head size, colour): the back rows are smaller and lit by the haze
+        (70, 7, "#16291F"), (110, 9, "#0F1E17"), (160, 12, "#0A1410"), (215, 15, "#060B09")]
+    people = []
+    for y, size, colour in rows:
+        x = rng.uniform(0, size)
+        while x < 1220:
+            head_y = y + rng.uniform(-4, 4)
+            people.append(f'<circle cx="{x:.0f}" cy="{head_y:.0f}" r="{size}" fill="{colour}"/>'
+                          f'<rect x="{x - size * 1.9:.0f}" y="{head_y + size * .8:.0f}" width="{size * 3.8:.0f}" '
+                          f'height="{260 - head_y:.0f}" rx="{size * 1.4:.0f}" fill="{colour}"/>')
+            if rng.random() < .12:      # a few raised arms, cheering
+                side = rng.choice((-1, 1))
+                people.append(f'<path d="M{x + side * size * 1.3:.0f} {head_y + size:.0f}l{side * size * .8:.0f} '
+                              f'-{size * 3.2:.0f}" stroke="{colour}" stroke-width="{size * .7:.0f}" '
+                              f'stroke-linecap="round"/>')
+            x += size * rng.uniform(2.4, 3.4)
+    return _svg(1200, 260, "".join(people), fit="xMidYMax slice")

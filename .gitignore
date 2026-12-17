@@ -14,3 +14,7 @@ app/assets/photos/
 
 # Chat ratings collected while the app runs
 data/feedback/
+
+# Local environment files with keys
+.env
+.env.*
