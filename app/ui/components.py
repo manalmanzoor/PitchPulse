@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from app.ui import art
+from app.ui import art, mode
 from app.ui.teams import team_code, team_colour
 
 # (file, name in the menu, icon). The order here is the order in the sidebar.
@@ -30,7 +30,13 @@ def _stylesheet(modified):
     return (Path(__file__).parent / "theme.css").read_text(encoding="utf-8")
 
 
-def load_styles():
+@st.cache_data(show_spinner=False)
+def _light_stylesheet(modified):
+    return (Path(__file__).parent / "theme_light.css").read_text(encoding="utf-8")
+
+
+def load_styles(light=False):
+    """`light` adds the light colours on top of the dark stylesheet (never used on the welcome screen)."""
     css_file = Path(__file__).parent / "theme.css"
     stadium = art.as_url(art.stadium())
     pictures = {
@@ -40,7 +46,11 @@ def load_styles():
         "--crowd": art.as_url(art.crowd()),
     }
     variables = " ".join(f'{name}: url("{address}");' for name, address in pictures.items())
-    st.html(f"<style>{_stylesheet(css_file.stat().st_mtime)}\n:root {{ {variables} }}</style>")
+    extra = ""
+    if light:
+        light_file = Path(__file__).parent / "theme_light.css"
+        extra = "\n" + _light_stylesheet(light_file.stat().st_mtime)
+    st.html(f"<style>{_stylesheet(css_file.stat().st_mtime)}\n:root {{ {variables} }}{extra}</style>")
 
 
 def sidebar(current_title):
@@ -53,6 +63,8 @@ def sidebar(current_title):
             with st.container(key=key):
                 st.page_link(file, label=title, icon=icon)
         st.divider()
+        st.toggle("Light theme", value=mode.is_light(), key="light_theme_widget", help="Switch between the dark and the light look.",
+                  on_change=lambda: st.session_state.update(pp_light=st.session_state["light_theme_widget"]))
         if st.button("Take the tour", icon=":material/help:", type="tertiary"):
             st.session_state["tour_step"] = 0
             st.rerun()
@@ -173,10 +185,11 @@ def hero(tagline, text, page, button, play=False):
     flashes = "".join(f'<i style="left:{x}%;top:{y}%;animation-delay:{d}s;animation-duration:{t}s"></i>'
                       for x, y, d, t in [(46, 74, 2.2, 6.5), (63, 82, 3.4, 7.3), (78, 71, 2.9, 5.9), (90, 86, 4.6, 8.1),
                                          (55, 90, 5.3, 6.9), (70, 92, 3.9, 9.2), (84, 78, 6.1, 7.7), (96, 73, 2.6, 8.6)])
+    logos = "".join(f'<img src="{u}" alt="">' for u in (art.team_logo(c) for c in ("IU", "LQ", "KK", "PZ", "MS", "QG")) if u)
     with st.container(key="hero"):
         st.html(f"""<div class="pp-stage{' play' if play else ''}" aria-hidden="true">
-            <div class="photo"></div><div class="lights"></div>
-            <div class="flashes">{flashes}</div><div class="crowd"></div></div>""")
+            <div class="lights"></div><div class="flashes">{flashes}</div>
+            <div class="photo logos">{logos}</div></div>""")
         st.html(f"""<div class="pp-hero{' play' if play else ''}"><h1>Pitch<span>Pulse</span></h1>
             <h2>{escape(tagline)}</h2><p>{escape(text)}</p></div>""")
         st.page_link(page, label=button, icon=":material/arrow_forward:")

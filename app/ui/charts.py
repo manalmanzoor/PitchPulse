@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.ui.art import as_url
+from app.ui.mode import is_light, palette
 from app.ui.teams import GREY, team_colour
 
 GRID, MUTED, TEXT = "#23322B", "#97A69E", "#E9EFEB"
@@ -25,13 +26,15 @@ def percent(p):
 
 
 def style(fig, height=380):
+    pal = palette()
+    GRID, MUTED, TEXT = pal["grid"], pal["muted"], pal["text"]
     fig.update_layout(
         height=height, margin=dict(l=10, r=10, t=30, b=10), paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)", font_color=TEXT,
-        legend=dict(orientation="h", y=1.08, x=0), hoverlabel_align="left",
+        legend=dict(orientation="h", y=1.08, x=0, font_color=TEXT), hoverlabel_align="left",
     )
-    fig.update_xaxes(gridcolor=GRID, zeroline=False, tickfont_color=MUTED)
-    fig.update_yaxes(gridcolor=GRID, zeroline=False, tickfont_color=MUTED)
+    fig.update_xaxes(gridcolor=GRID, zeroline=False, tickfont_color=MUTED, title_font_color=MUTED)
+    fig.update_yaxes(gridcolor=GRID, zeroline=False, tickfont_color=MUTED, title_font_color=MUTED)
     return fig
 
 
@@ -57,6 +60,7 @@ def win_bar(chasing, defending, p, colours=None):
 def gauge(p, verdict):
     """Half-circle dial with the chance of winning in the middle."""
     # The arc is 100 units long (pathLength), so the lime part is simply p x 100 units.
+    GRID, LIME = palette()["grid"], palette()["lime"]
     arc = '<path d="M12 100 A88 88 0 0 1 188 100" pathLength="100" fill="none" stroke-width="18"'
     dial = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110">{arc} stroke="{GRID}"/>'
             f'{arc} stroke="{LIME}" stroke-dasharray="{p * 100:.1f} 200"/></svg>')
@@ -67,6 +71,7 @@ def gauge(p, verdict):
 
 def curve_chart(curve, upto=None, highlight=None, height=380):
     """Win-probability line. `upto` = last row to draw, `highlight` = delivery_idx to circle."""
+    TEXT = palette()["text"]
     shown = curve if upto is None else curve.iloc[: upto + 1]
     team = curve["batting_team"].iloc[0]
     hover = []
@@ -118,6 +123,7 @@ def bar_chart(names, values, labels, colours, x_title, height=None, x_range=None
 def calibration_chart(test):
     """Predicted chance against how often chases were really won, in ten groups."""
     # Group the balls by predicted chance (0-10%, 10-20%, ...) and average each group.
+    MUTED, LIME = palette()["muted"], palette()["lime"]
     tenth = (test["p_chase"] * 10).astype(int).clip(upper=9)
     groups = test.groupby(tenth)[["p_chase", "chase_won"]].mean()
     predicted, actual = groups["p_chase"], groups["chase_won"]

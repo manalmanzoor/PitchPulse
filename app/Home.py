@@ -12,10 +12,14 @@ if ROOT not in sys.path:
 import streamlit as st
 
 from app.ui import splash, tour
+from app.ui.mode import is_light
 from app.ui.components import PAGES, friendly_errors, load_styles, sidebar
 
 st.set_page_config(page_title="PitchPulse", page_icon="🏏", layout="wide", initial_sidebar_state=248)
-load_styles()
+# ?theme=light opens the light look straight away (the sidebar toggle does the same).
+if st.query_params.get("theme") == "light" and "pp_light" not in st.session_state:
+    st.session_state["pp_light"] = True
+load_styles(light=is_light() and not splash.should_show())
 
 # position="hidden": Streamlit handles the page addresses, we draw the menu ourselves.
 page = st.navigation(
