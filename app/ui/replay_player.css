@@ -60,6 +60,59 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lime); outl
 .switch input { accent-color: var(--lime); width: 17px; height: 17px; margin: 0; }
 .hint { color: var(--muted); font-size: .78rem; margin: 14px 0 0; text-align: center; }
 
+/* Match animation: the same bowler and batter every ball; only the names change */
+.scene-card { padding: 0; overflow: hidden; }
+.scene { display: block; width: 100%; height: auto; }
+.scene .rot { transform-origin: 0 0; }
+.scene .jersey-d { fill: var(--defending, #888); }
+.scene .jersey-c { fill: var(--chasing, #4FB286); }
+.scene .who { fill: var(--text); font: 600 15px var(--heading); }
+.scene .role { fill: var(--muted); font: 500 11px Inter, sans-serif; letter-spacing: .12em; }
+.scene .ball { fill: #E23B3B; stroke: #fff; stroke-width: 1.5; opacity: 0; }
+.scene .burst { fill: none; stroke: #fff; stroke-width: 4; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.scene .pop { opacity: 0; font: 800 34px var(--heading); stroke: rgba(0, 0, 0, .55); stroke-width: 6px; paint-order: stroke;
+  transform-box: fill-box; transform-origin: center; fill: #fff; }
+.scene .pop.six { fill: #B58CFF; } .scene .pop.four { fill: #5BB4FF; } .scene .pop.wicket { fill: #FF6B6B; }
+.scene .pop.run { fill: #7FE0AE; } .scene .pop.extra { fill: #F2CB63; }
+
+/* What just happened: a big flash for the last ball, this over's six balls, two progress bars */
+.live { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px 24px; align-items: center; }
+.event { display: grid; gap: 4px; padding: 18px 20px; border-radius: 14px; background: var(--surface-2);
+  border-left: 6px solid var(--muted); --c: var(--muted); border-left-color: var(--c); min-height: 120px; align-content: center; }
+.event b { font: 800 2.6rem/1.1 var(--heading); color: var(--c); letter-spacing: .02em; }
+.event span { color: var(--soft); font-size: .95rem; }
+.event em { font-style: normal; font-weight: 600; font-size: .88rem; color: var(--text); min-height: 1.2em; }
+.event.six { --c: #B58CFF; } .event.four { --c: #5BB4FF; } .event.wicket { --c: var(--danger); }
+.event.run { --c: var(--primary); } .event.extra { --c: var(--gold); } .event.dot { --c: var(--muted); }
+.event.six, .event.four, .event.wicket { background: color-mix(in srgb, var(--c) 16%, var(--surface-2)); }
+.event.pop b { animation: pp-pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+.event.wicket.pop { animation: pp-shake .5s; }
+@keyframes pp-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pp-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+.overbox { display: grid; gap: 8px; }
+.dots { display: flex; flex-wrap: wrap; gap: 10px; }
+.dots i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 700 1.05rem var(--heading);
+  font-style: normal; background: var(--surface-2); color: var(--text); border: 2px solid var(--border); }
+.dots i.empty { border-style: dashed; background: none; }
+.dots i.dot { color: var(--muted); }
+.dots i.run { background: color-mix(in srgb, var(--primary) 35%, var(--surface)); border-color: var(--primary); }
+.dots i.four { background: #5BB4FF; border-color: #5BB4FF; color: #08233A; }
+.dots i.six { background: #B58CFF; border-color: #B58CFF; color: #20093F; }
+.dots i.wicket { background: var(--danger); border-color: var(--danger); color: #fff; }
+.dots i.extra { border-color: var(--gold); color: var(--gold); }
+.dots i.latest { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); }
+.progress { grid-column: 1 / 3; display: grid; gap: 6px; }
+.prow { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; font-weight: 500; }
+.ptrack { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.ptrack div { height: 100%; width: 0; border-radius: 6px; transition: width 250ms ease-out; }
+.ptrack .balls { background: var(--muted); }
+@container (max-width: 760px) {
+  .live { grid-template-columns: minmax(0, 1fr); }
+  .progress { grid-column: 1; }
+  .event b { font-size: 2.1rem; }
+  .dots i { width: 38px; height: 38px; }
+}
+
 /* Win probability: the two numbers, the bar, then the chart */
 .names { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
 .names > div { display: grid; }

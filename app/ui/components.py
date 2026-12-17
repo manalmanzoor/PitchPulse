@@ -62,14 +62,17 @@ def sidebar(current_title):
 
 
 def page_header(title, subtitle=None, how_to=None):
-    """Title, one line about the page, and an optional "how to use" list that folds away."""
+    """Title and one line about the page. The "how to use" steps open from a button on the right."""
     with st.container(key="page_header"):
-        st.title(title, anchor=False)
-        if subtitle:
-            st.write(subtitle)
-    if how_to:
-        with st.expander("How to use this page", icon=":material/help:"):
-            st.markdown("\n".join(f"{n}. {step}" for n, step in enumerate(how_to, start=1)))
+        left, right = st.columns([5, 1.3], vertical_alignment="top")
+        with left:
+            st.title(title, anchor=False)
+            if subtitle:
+                st.write(subtitle)
+        if how_to:
+            with right.container(key="how_to_box"):
+                with st.popover("How to use", icon=":material/help:", use_container_width=True):
+                    st.markdown("\n".join(f"{n}. {step}" for n, step in enumerate(how_to, start=1)))
 
 
 def _count(number, word):
@@ -87,14 +90,29 @@ def match_title(match, curve):
         margin = _count(match["target"] - 1 - end["runs_so_far"], "run")
     title = f"{chasing} chasing {match['target']} against {defending}"
     result = f"{match['winner']} won by {margin}"
-    side = lambda team, role: f'''<div class="side"><i style="--team:{team_colour(team)}">{escape(team_code(team))}</i>
-        <div><b>{escape(team)}</b><small>{escape(role)}</small></div></div>'''
+    def side(team, role):
+        logo = art.team_logo(team_code(team))
+        badge = (f'<i class="logo"><img src="{logo}" alt="{escape(team)} logo"></i>' if logo
+                 else f"<i>{escape(team_code(team))}</i>")
+        return f'''<div class="side" style="--team:{team_colour(team)}">{badge}
+            <b>{escape(team)}</b><small>{escape(role)}</small></div>'''
     date = pd.to_datetime(match["date"])
-    facts = [("Target", match["target"]), ("Result", result), ("Ground", match["venue"]),
-             ("Date", f"{date.day} {date:%B %Y}")]
-    st.html(f'''<div class="pp-card pp-match" role="group" aria-label="{escape(title)}">
-        <div class="teams">{side(chasing, "Chasing")}<span>vs</span>{side(defending, "Defending")}</div>
-        <dl>{"".join(f"<div><dt>{k}</dt><dd>{escape(str(v))}</dd></div>" for k, v in facts)}</dl></div>''')
+    winner = str(match["winner"])
+    how = result[len(winner):].strip() if result.startswith(winner) else result
+    facts = [("🎯", "Target", match["target"]), ("🏟️", "Ground", match["venue"]), ("📅", "Date", f"{date.day} {date:%B %Y}")]
+    tiles = "".join(f'<div class="fact"><span class="ico" aria-hidden="true">{icon}</span><div><small>{k}</small>'
+                    f'<b>{escape(str(v))}</b></div></div>' for icon, k, v in facts)
+    st.html(f'''<div class="pp-match2" role="group" aria-label="{escape(title)}">
+        <div class="pp-card faceoff">
+          <span class="tag">Teams</span>
+          <div class="row">{side(chasing, "Chasing")}<span class="vs">VS</span>{side(defending, "Defending")}</div>
+        </div>
+        <div class="pp-card details" style="--team:{team_colour(winner)}">
+          <span class="tag">Match details</span>
+          <div class="result"><span class="ico" aria-hidden="true">🏆</span>
+            <div><small>Result</small><b>{escape(winner)}</b><em>{escape(how)}</em></div></div>
+          <div class="facts">{tiles}</div>
+        </div></div>''')
     return title, result
 
 

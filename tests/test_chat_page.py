@@ -131,21 +131,7 @@ def test_numbers_in():
     assert story.numbers_in("1,204 runs, 62.4% and 9") == {"1204", "62.4", "9"}
 
 
-def test_story_is_written_once_and_can_be_closed(monkeypatch):
-    written = []
-
-    def fake_story(match_id, **_):
-        written.append(match_id)
-        return story.Story("They won it in the last over.", ["19.5: X to Y, six (40% → 80%)"], tokens_used=10)
-
-    monkeypatch.setattr(llm, "is_ready", lambda provider=None: True)
-    monkeypatch.setattr(story, "write_story", fake_story)
+def test_match_replay_has_no_story_button():
     page = open_app().switch_page("views/1_Match_Replay.py").run()
-    button(page, "Write match story").click().run()
-    assert "They won it in the last over." in html(page) and "Based on:" in html(page)
-    button(page, "Close").click().run()          # the card can be closed...
-    assert "They won it in the last over." not in html(page)
-    button(page, "Show match story").click().run()   # ...and opened again from the saved story
-    assert "They won it in the last over." in html(page)
-    assert len(written) == 1
-    assert page.session_state["chat_used"] == 1
+    assert not page.exception
+    assert not [b for b in page.button if "match story" in b.label.lower()]

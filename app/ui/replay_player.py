@@ -42,6 +42,84 @@ HTML = """
     <div><button class="team" data-el="pick-chasing"></button><button class="team" data-el="pick-defending"></button><button data-el="pick-skip">Skip</button></div>
   </div>
 
+  <h3>Match animation</h3>
+  <div class="card scene-card">
+    <svg class="scene" viewBox="0 0 800 300" role="img" aria-label="Animated view of the ball being bowled and played">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C1411"/><stop offset="1" stop-color="#1B2F25"/></linearGradient>
+        <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E7A52"/><stop offset="1" stop-color="#1B4D36"/></linearGradient>
+      </defs>
+      <rect width="800" height="300" fill="url(#sky)"/>
+      <g data-el="crowd"></g>
+      <rect x="0" y="92" width="800" height="22" fill="#10201A"/>
+      <rect x="0" y="114" width="800" height="186" fill="url(#grass)"/>
+      <rect x="110" y="214" width="640" height="18" rx="4" fill="#C9B57A" opacity=".85"/>
+      <path d="M52 124 Q36 215 56 295" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 7" opacity=".7"/>
+      <g stroke="#EBDDA8" stroke-width="4" stroke-linecap="round"><line x1="660" y1="222" x2="660" y2="176"/><line x1="670" y1="222" x2="670" y2="176"/><line x1="680" y1="222" x2="680" y2="176"/></g>
+      <g stroke="#EBDDA8" stroke-width="3" stroke-linecap="round"><line x1="657" y1="175" x2="666" y2="175"/><line x1="674" y1="175" x2="683" y2="175"/></g>
+
+      <g stroke="#EBDDA8" stroke-width="4" stroke-linecap="round"><line x1="205" y1="222" x2="205" y2="176"/><line x1="215" y1="222" x2="215" y2="176"/><line x1="225" y1="222" x2="225" y2="176"/></g>
+      <g stroke="#EBDDA8" stroke-width="3" stroke-linecap="round"><line x1="202" y1="175" x2="211" y2="175"/><line x1="219" y1="175" x2="228" y2="175"/></g>
+      <g transform="translate(262 222)"><g data-el="runner">
+        <g stroke="#F4F4F0" stroke-width="7" stroke-linecap="round"><line x1="-3" y1="-35" x2="-10" y2="0"/><line x1="3" y1="-35" x2="12" y2="0"/></g>
+        <rect x="-15" y="-31" width="9" height="30" rx="4" fill="#fff" opacity=".9"/><rect x="7" y="-31" width="9" height="30" rx="4" fill="#fff" opacity=".9"/>
+        <rect x="-11" y="-78" width="22" height="46" rx="9" class="jersey-c"/>
+        <circle cx="0" cy="-90" r="12" class="jersey-c"/><path d="M-12 -88 L-18 -85" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+        <path d="M-10 -86 h-9" stroke="#ddd" stroke-width="3" stroke-linecap="round"/>
+        <g transform="translate(-4 -68) rotate(8)">
+          <line x1="0" y1="0" x2="0" y2="22" stroke="#E0AC82" stroke-width="7" stroke-linecap="round"/>
+          <rect x="-5" y="18" width="10" height="50" rx="3" fill="#D9B06A" stroke="#8A6A32" stroke-width="1.5"/></g>
+      </g></g>
+      <text class="role" x="262" y="276" text-anchor="middle">NON-STRIKER</text>
+
+      <g transform="translate(735 222)"><g class="keeper">
+        <path d="M-4 -4 L0 -30 L12 -30 L16 -4" fill="none" stroke="#F4F4F0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="-8" y="-52" width="22" height="26" rx="8" class="jersey-d"/><circle cx="2" cy="-60" r="9" fill="#E0AC82"/>
+        <path d="M-7 -62 a9 9 0 0 1 18 0z" class="jersey-d"/><circle cx="-12" cy="-40" r="5" fill="#F0F0F0"/></g></g>
+
+      <g transform="translate(140 222)"><g data-el="bowler-run">
+        <g stroke="#F4F4F0" stroke-width="7" stroke-linecap="round"><line x1="-3" y1="-35" x2="-12" y2="0"/><line x1="3" y1="-35" x2="12" y2="0"/></g>
+        <rect x="-11" y="-78" width="22" height="46" rx="9" class="jersey-d"/>
+        <circle cx="0" cy="-90" r="11" fill="#E0AC82"/><path d="M-11 -92 a11 11 0 0 1 22 0z" class="jersey-d"/><rect x="2" y="-93" width="14" height="4" rx="2" class="jersey-d"/>
+        <g transform="translate(0 -70)"><g data-el="bowl-arm" class="rot">
+          <line x1="0" y1="0" x2="0" y2="36" stroke="#E0AC82" stroke-width="7" stroke-linecap="round"/><circle cx="0" cy="38" r="5" fill="#E0AC82"/></g></g>
+      </g></g>
+
+      <g transform="translate(610 222)"><g data-el="batter-run"><g data-el="batter-body" class="rot">
+        <g stroke="#F4F4F0" stroke-width="7" stroke-linecap="round"><line x1="-3" y1="-35" x2="-10" y2="0"/><line x1="3" y1="-35" x2="12" y2="0"/></g>
+        <rect x="-15" y="-31" width="9" height="30" rx="4" fill="#fff" opacity=".9"/><rect x="7" y="-31" width="9" height="30" rx="4" fill="#fff" opacity=".9"/>
+        <rect x="-11" y="-78" width="22" height="46" rx="9" class="jersey-c"/>
+        <circle cx="0" cy="-90" r="12" class="jersey-c"/><path d="M-12 -88 L-18 -85" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+        <path d="M-10 -86 h-9" stroke="#ddd" stroke-width="3" stroke-linecap="round"/>
+        <g transform="translate(-4 -68)"><g data-el="bat-swing" class="rot">
+          <line x1="0" y1="0" x2="0" y2="22" stroke="#E0AC82" stroke-width="7" stroke-linecap="round"/>
+          <rect x="-5" y="18" width="10" height="50" rx="3" fill="#D9B06A" stroke="#8A6A32" stroke-width="1.5"/></g></g>
+      </g></g></g>
+
+      <text data-el="name-bowler" class="who" x="140" y="258" text-anchor="middle"></text>
+      <text class="role" x="140" y="276" text-anchor="middle">BOWLER</text>
+      <text data-el="name-batter" class="who" x="610" y="258" text-anchor="middle"></text>
+      <text class="role" x="610" y="276" text-anchor="middle">BATTER</text>
+
+      <circle data-el="burst" class="burst" cx="586" cy="160" r="14"/>
+      <circle data-el="ball" class="ball" cx="0" cy="0" r="7"/>
+      <text data-el="scene-pop" class="pop" x="500" y="120" text-anchor="middle"></text>
+    </svg>
+  </div>
+
+  <h3>What just happened</h3>
+  <div class="card live">
+    <div class="event" data-el="event"><b data-el="event-big"></b><span data-el="event-who"></span><em data-el="event-delta"></em></div>
+    <div class="overbox"><span class="label" data-el="over-label"></span><div class="dots" data-el="dots"></div></div>
+    <div class="progress">
+      <div class="prow"><span class="label">Runs scored</span><span data-el="runs-text"></span></div>
+      <div class="ptrack"><div data-el="runs-fill"></div></div>
+      <div class="prow"><span class="label">Balls used</span><span data-el="balls-text"></span></div>
+      <div class="ptrack"><div class="balls" data-el="balls-fill"></div></div>
+      <p class="hint">If the runs bar is ahead of the balls bar, the chasing team is on track.</p>
+    </div>
+  </div>
+
   <h3>Win probability</h3>
   <div class="card">
     <div class="names">
@@ -121,7 +199,9 @@ def match_payload(curve, result, start=0, highlight=None, n_moments=5) -> dict:
             "ball": b.ball, "x": round(b.over_ball, 4), "p": round(float(b.p_chase), 4),
             "overs": f"{b.legal_balls // 6}.{b.legal_balls % 6}",
             "who": "" if pd.isna(b.batter) else f"{b.bowler} to {b.batter}",
+            "bowler": "" if pd.isna(b.bowler) else str(b.bowler), "batter": "" if pd.isna(b.batter) else str(b.batter),
             "event": event, "tone": tone, "wicket": bool(b.is_wicket),
+            "ovn": -1 if pd.isna(b.over) else int(b.over), "runs": int(b.runs_total), "legal": bool(b.is_legal),
             "score": int(b.runs_so_far), "wickets": int(b.wkts_so_far),
             "need": int(b.runs_needed), "left": int(b.balls_left),
             "crr": round(float(b.crr), 2), "rrr": round(float(b.rrr), 2),

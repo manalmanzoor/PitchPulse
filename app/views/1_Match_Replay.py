@@ -1,5 +1,4 @@
 # Match Replay: pick a match, then watch it in the player.
-from html import escape
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -13,8 +12,6 @@ from app.ui.data import (
 from app.ui.replay_player import match_payload, replay_player
 from app.ui.teams import team_colour
 from src import predict
-from src.chat import agent, llm
-from src.chat.story import write_story
 
 # The 2025 chase between Lahore and Quetta: the favourite changed 13 times, the most in the
 # two test seasons, and it was won with one ball left.
@@ -25,45 +22,6 @@ page_header("Match Replay", "Relive a chase and watch each team's chance of winn
     "Press **Play**, or drag the slider to any ball. The bright line is the chasing team's chance of winning.",
     "Turn on **Make your call** to test yourself against the model, or pause and press **What if from here?**",
 ])
-
-def match_story(match_id):
-    """A button that writes a short report of this match, and a card to read it in.
-    Each story is written once per visit. Closing the card keeps it, so showing it again costs nothing."""
-    stories = st.session_state.setdefault("stories", {})
-    shown = st.session_state.setdefault("stories_open", set())
-    if match_id not in shown:
-        label = "Show match story" if match_id in stories else "Write match story"
-        if not st.button(label, icon=":material/edit_note:", key="story_open"):
-            return
-        if match_id not in stories:
-            if not llm.is_ready():
-                st.info("The match story needs the chat assistant's free Groq key. See README → Chat Assistant setup.")
-                return
-            if agent.questions_used(st.session_state) >= agent.MAX_QUESTIONS:
-                st.info("Demo limit reached — refresh later.")
-                return
-            with st.spinner("Writing the story from the turning points…"):
-                story = write_story(match_id)
-            if story.tokens_used:            # stories share the visitor's question allowance
-                st.session_state["chat_used"] = agent.questions_used(st.session_state) + 1
-            if not story.ok:
-                st.warning(story.text)
-                return
-            stories[match_id] = story
-        shown.add(match_id)
-        st.rerun()                           # draw the card in place of the button
-
-    story = stories[match_id]
-    with st.container(key="story_card"):
-        with st.container(horizontal=True, vertical_alignment="center"):
-            st.html('<div class="pp-story-title">Match story</div>')
-            if st.button("Close", icon=":material/close:", key="story_close", type="tertiary"):
-                shown.discard(match_id)
-                st.rerun()
-        paragraphs = "".join(f"<p>{escape(p)}</p>" for p in story.text.split("\n") if p.strip())
-        st.html(f'<div class="pp-story">{paragraphs}<small>Based on: '
-                f'{escape("; ".join(story.based_on))}</small></div>')
-
 
 # --- A shared link (?match=...&ball=...) decides where we start ---
 if "match" in st.query_params:
@@ -101,7 +59,6 @@ start = min(st.session_state.get("replay_start", 0), len(curve) - 1)
 # --- Match summary ---
 section_title("Match summary")
 title, result = match_title(match, curve)
-match_story(match_id)
 
 # --- The player: replay controls, win probability chart and match statistics ---
 reply = replay_player(match_payload(curve, result, start, highlight=start or None))

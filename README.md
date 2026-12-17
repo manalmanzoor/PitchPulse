@@ -70,14 +70,13 @@ Points above the dashed line mean chasing teams won more often than the model sa
 
 The **Ask PitchPulse** page answers questions about PSL chases, the model and this project. A large language model (LLM) understands the question and writes the reply, but **it never makes up a number**: the data and the model do all the counting, and the LLM only chooses what to look up and explains the result.
 
-It can do five things:
+It can do four things:
 
 | Job | Example question | What it uses |
 |---|---|---|
 | Ask the data | *How often do teams win chasing 180+?* | 10 data tools: chase records, teams, head to head, phases, batters, bowlers, matches |
 | Explain the model | *Why is 35 off 18 with 4 wickets only 43%?* | the model's win chance, the reasons behind it (SHAP), the next ball |
 | Plan a chase | *Need 62 off 36 — what per over keeps it above 50%?* | the model, asked about every mix of runs and wickets in the next overs |
-| Write a match story | the **Write match story** button on Match Replay | the match's real turning points |
 | Explain the project | *How accurate is the model?* | this README and `reports/metrics.json` |
 
 **How one answer is made** (`src/chat/agent.py`):

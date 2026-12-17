@@ -8,7 +8,7 @@
 
 const CHART_HEIGHT = 380;
 const PAD = { left: 44, right: 14, top: 14, bottom: 34 };
-const BALLS_PER_SECOND = 2;            // at 1x speed
+const BALLS_PER_SECOND = 0.7;          // at 1x speed: slow, so each ball can be watched; 2x and 4x are the fast options
 const SVG = "http://www.w3.org/2000/svg";
 
 export default function (component) {
@@ -120,6 +120,8 @@ export default function (component) {
     $("scrubber").setAttribute("aria-valuetext", `Over ${b.ball}, ${percent(b.p, b.over)}`);
     $("position").textContent = i === 0 ? "Before the first ball" : `Over ${b.ball}`;
 
+    renderLive(i);
+
     $("situation").textContent = b.over ? data.result : `${b.score}/${b.wickets} · ${Math.max(b.need, 0)} needed off ${b.left}`;
 
     $("side-left").className = b.p >= 0.5 ? "lead" : "";          // the favourite is highlighted
@@ -157,6 +159,110 @@ export default function (component) {
     updateButtons();
     $("result").hidden = i !== last;
     if (i === last) showCalls();
+  }
+
+  // ---- Match animation: one short scene per ball. The characters never change, only the names. ----
+  const scene = { run: $("bowler-run"), arm: $("bowl-arm"), bat: $("bat-swing"), batter: $("batter-body"),
+                  ball: $("ball"), pop: $("scene-pop"), burst: $("burst"), batterRun: $("batter-run"), runner: $("runner"), crowd: $("crowd") };
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const T = (x, y, offset, opacity = 1) => ({ transform: `translate(${x}px, ${y}px)`, offset, opacity });
+  const R = (deg, offset) => ({ transform: `rotate(${deg}deg)`, offset });
+
+  function animateScene(b, kind, started) {
+    for (const node of Object.values(scene)) node.getAnimations().forEach((a) => a.cancel());
+    const names = started ? b : balls[Math.min(1, last)];       // before the first ball, show who opens
+    $("name-bowler").textContent = names.bowler;
+    $("name-batter").textContent = names.batter;
+    scene.pop.textContent = "";
+    if (!started || reduceMotion) return;
+
+    const D = Math.max(240, playing ? (1000 / (BALLS_PER_SECOND * speed)) * 0.95 : 900);
+    const go = (node, frames, options = {}) => node.animate(frames, { duration: D, ...options });
+
+    go(scene.run, [{ transform: "translateX(-90px)", offset: 0 }, { transform: "translateX(0)", offset: 0.33 }, { transform: "translateX(0)", offset: 1 }]);
+    go(scene.arm, [R(0, 0), R(225, 0.33), R(360, 0.5), R(360, 1)]);
+
+    const hit = ["run", "four", "six", "wicket"].includes(kind);
+    go(scene.bat, hit ? [R(0, 0), R(-55, 0.45), R(75, 0.6), R(100, 0.72), R(0, 1)]
+                : kind === "dot" ? [R(0, 0), R(-20, 0.45), R(28, 0.6), R(0, 0.8), R(0, 1)]
+                : [R(0, 0), R(-30, 0.45), R(0, 0.7), R(0, 1)]);
+    if (kind === "wicket") go(scene.batter, [R(0, 0), R(0, 0.6), R(-14, 0.72), R(6, 0.85), R(0, 1)]);
+
+    // Running between the wickets: both batters cross for every run, so an odd number of runs ends with them swapped
+    // (they look the same, so the swap is invisible) and an even number brings them back.
+    if (kind === "run") {
+      const legs = Math.min(b.runs, 3), gap = 352, frames = (sign) => [{ transform: "translateX(0)", offset: 0 }, { transform: "translateX(0)", offset: 0.55 },
+        ...Array.from({ length: legs }, (_, n) => ({ transform: `translateX(${sign * gap * ((n + 1) % 2)}px)`, offset: 0.55 + (0.45 * (n + 1)) / legs }))];
+      go(scene.batterRun, frames(-1));
+      go(scene.runner, frames(1));
+    }
+    if (kind === "four" || kind === "six") {
+      go(scene.crowd, [{ transform: "translateY(0)", offset: 0 }, { transform: "translateY(0)", offset: 0.6 }, { transform: "translateY(-7px)", offset: 0.7 },
+        { transform: "translateY(0)", offset: 0.8 }, { transform: "translateY(-5px)", offset: 0.9 }, { transform: "translateY(0)", offset: 1 }]);
+    }
+
+    // The ball: leaves the bowler's hand, bounces on the pitch, then does what this ball did.
+    const flight = [T(167, 123, 0, 0), T(167, 123, 0.31, 0), T(167, 123, 0.33), T(470, 222, 0.5)];
+    const after = {
+      dot: [T(586, 160, 0.6), T(572, 222, 0.7), T(560, 222, 1, 1)],
+      run: [T(586, 160, 0.6), T(500, 200, 0.75), T(380, 224, 1, 1)],
+      four: [T(586, 160, 0.6), T(300, 228, 0.75), T(120, 236, 0.9), T(55, 240, 1)],
+      six: [T(586, 160, 0.6), T(480, 60, 0.78), T(380, -50, 1)],
+      wicket: [T(586, 160, 0.6), T(575, 70, 0.78), T(552, 215, 1)],
+      extra: [T(610, 205, 0.62), T(725, 200, 0.7), T(728, 206, 1)],
+    }[kind];
+    go(scene.ball, [...flight, ...after]);
+
+    const text = { wicket: "OUT!", six: "SIX!", four: "FOUR!", run: "+" + b.runs, extra: "EXTRA +" + b.runs }[kind] || "";
+    scene.pop.setAttribute("class", "pop " + kind);
+    scene.pop.textContent = text;
+    if (text) scene.pop.animate([{ opacity: 0, transform: "translateY(0) scale(.6)" }, { opacity: 1, transform: "translateY(-14px) scale(1.15)", offset: 0.3 },
+      { opacity: 0, transform: "translateY(-46px) scale(1)" }], { duration: Math.max(600, D * 0.9), delay: D * 0.58, fill: "backwards" });
+    if (["four", "six", "wicket"].includes(kind)) {
+      scene.burst.style.stroke = kind === "six" ? "#B58CFF" : kind === "four" ? "#5BB4FF" : "#FF6B6B";
+      scene.burst.animate([{ opacity: 0, transform: "scale(.3)", offset: 0 }, { opacity: 1, transform: "scale(1)", offset: 0.15 }, { opacity: 0, transform: "scale(3.4)", offset: 1 }], { duration: D * 0.4, delay: D * 0.6, fill: "backwards" });
+    }
+  }
+
+  // ---- "What just happened": a big flash for the ball, this over's six balls, and two progress bars ----
+  function renderLive(i) {
+    const b = balls[i], prev = balls[Math.max(0, i - 1)];
+    const started = i > 0 && !b.over;
+    const kind = !started ? "idle" : b.wicket ? "wicket" : !b.legal ? "extra" : b.runs === 6 ? "six"
+      : b.runs === 4 ? "four" : b.runs === 0 ? "dot" : "run";
+    const big = { idle: b.over ? "FINISHED" : "READY", wicket: "WICKET!", extra: "EXTRA", six: "SIX!", four: "FOUR!",
+                  dot: "DOT BALL", run: b.runs === 1 ? "1 RUN" : b.runs + " RUNS" }[kind];
+    const box = $("event");
+    box.className = "event " + kind;
+    void box.offsetWidth;                       // restart the pop animation on every ball
+    box.classList.add("pop");
+    animateScene(b, kind, started);
+    $("event-big").textContent = big;
+    $("event-who").textContent = started ? b.who : b.over ? data.result : "Press play to start the chase";
+    const change = b.p - prev.p;
+    $("event-delta").textContent = started && Math.abs(change) >= 0.005
+      ? `${change > 0 ? "▲" : "▼"} ${data.chasing.code} chance ${signed(change)}` : "";
+
+    // This over: the balls bowled so far, then empty circles up to six.
+    const dots = [];
+    if (started) for (let k = i; k > 0 && balls[k].ovn === b.ovn; k--) dots.unshift(balls[k]);
+    const nodes = dots.map((d, n) => {
+      const cls = d.wicket ? "wicket" : !d.legal ? "extra" : d.runs === 6 ? "six" : d.runs === 4 ? "four" : d.runs === 0 ? "dot" : "run";
+      const text = d.wicket ? "W" : !d.legal ? d.runs + "+" : d.runs === 0 ? "·" : String(d.runs);
+      const node = el("i", cls + (n === dots.length - 1 ? " latest" : ""), text);
+      node.title = d.event;
+      return node;
+    });
+    const legalSoFar = dots.filter((d) => d.legal).length;
+    for (let k = legalSoFar; k < 6; k++) nodes.push(el("i", "empty", ""));
+    $("dots").replaceChildren(...nodes);
+    $("over-label").textContent = started ? `This over (over ${b.ovn + 1})` : "This over";
+
+    const need = Math.max(b.need, 0);
+    $("runs-text").textContent = `${b.score} of ${data.target}` + (need ? ` · ${need} to win` : " · target reached");
+    $("runs-fill").style.width = Math.min(100, (b.score / data.target) * 100) + "%";
+    $("balls-text").textContent = `${120 - b.left} of 120`;
+    $("balls-fill").style.width = ((120 - b.left) / 120) * 100 + "%";
   }
 
   function updateButtons() {
@@ -265,7 +371,23 @@ export default function (component) {
     $("pick-" + side).style.borderColor = data[side].colour;
   }
   $("bar-left").style.background = data.chasing.colour;
-  $("bar").style.background = data.defending.colour;
+  $("runs-fill").style.background = data.chasing.colour;
+  root.style.setProperty("--chasing", data.chasing.colour);
+  root.style.setProperty("--defending", data.defending.colour);
+  // Spectators sitting in rows on the stand, wearing the two teams' colours and some plain shirts.
+  const shirts = [data.chasing.colour, data.defending.colour, "#C9D3CD", "#6E8177", data.chasing.colour, data.defending.colour, "#2E3D36"];
+  const skins = ["#E0AC82", "#C68B63", "#8D5A3B", "#F0C8A0"];
+  const people = [];
+  for (let row = 0; row < 4; row++) {
+    const base = 34 + row * 18;
+    people.push(shape("rect", { x: 0, y: base - 2, width: 800, height: 18, fill: ["#0F1A15", "#12201A", "#152620", "#182B24"][row] }));
+    for (let col = 0; col < 51; col++) {
+      const cx = col * 16 + (row % 2) * 8 + ((col * 5 + row) % 3), jitter = (col * 7 + row * 3) % 3;
+      people.push(shape("rect", { x: cx - 6.5, y: base - 11 + jitter, width: 13, height: 14, rx: 5, fill: shirts[(col * 3 + row * 2) % shirts.length], opacity: 0.85 }));
+      people.push(shape("circle", { cx, cy: base - 15.5 + jitter, r: 4.6, fill: skins[(col + row * 3) % skins.length] }));
+    }
+  }
+  $("crowd").replaceChildren(...people);
   $("target").textContent = data.target;
   $("result-text").textContent = data.result;
   $("scrubber").max = last;

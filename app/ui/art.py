@@ -17,6 +17,19 @@ def photo(name) -> str | None:
     return f"data:image/jpeg;base64,{b64encode(file.read_bytes()).decode()}" if file.exists() else None
 
 
+TEAM_LOGOS = Path(__file__).parent / "team_logos"
+_LOGO_TYPES = {"png": "image/png", "svg": "image/svg+xml", "webp": "image/webp", "jpg": "image/jpeg", "jpeg": "image/jpeg"}
+
+
+def team_logo(code) -> str | None:
+    """Address of a team's logo (app/ui/team_logos/<CODE>.png and so on), or None if there is no file yet."""
+    for extension, mime in _LOGO_TYPES.items():
+        file = TEAM_LOGOS / f"{code}.{extension}"
+        if file.exists():
+            return f"data:{mime};base64,{b64encode(file.read_bytes()).decode()}"
+    return None
+
+
 def as_url(svg: str) -> str:
     """Turn an SVG into an address an <img> tag or a CSS background can use directly."""
     return "data:image/svg+xml," + quote(svg)
